@@ -1,0 +1,1187 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\scat}{\mathrm{scat}}
+\newcommand{\cchi}{\mathrm{cchi}}
+\newcommand{\pchi}{\mathrm{pchi}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\pt}{\mathrm{pt}}
+\newcommand{\cone}{\mathrm{cone}}
+\newcommand{\ub}{\_\penalty\exhyphenpenalty}
+\newcommand{\leandecl}[2]{\texttt{#1}~(\texttt{\#L#2})}
+
+\title[Disproof of Erd\H{o}s Problem 640 and Gy\'arf\'as's Path-Colour Conjecture]{High-Chromatic Graphs of Large Odd Girth with Three-Colorable Multi-Path Unions: A Disproof of Erd\H{o}s Problem 640 and Gy\'arf\'as's Path-Colour Conjecture}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05C15; Secondary 05C38, 55M20}
+\keywords{Chromatic number, odd cycle, induced subgraph, path-colour conjecture, odd girth, Zykov--Burling construction, symmetric category, cubical Tucker--Fan lemma, chi-boundedness}
+
+\begin{document}
+
+\begin{abstract}
+We resolve in the negative both a 1997 problem of Paul Erd\H{o}s and Andr\'as Hajnal (Erd\H{o}s
+Problem 640) on the induced chromatic number of odd cycles and a 1997 conjecture of Andr\'as
+Gy\'arf\'as (the Path-Colour Conjecture) on the induced chromatic number of paths. For all integers
+$N \ge 3$, $t \ge 1$, and $g \ge 3$, we give an explicit, finite, deterministic construction of a
+connected simple graph $G$ with chromatic number $\chi(G) = N$ and odd girth strictly greater than
+$g$ (in particular triangle-free) such that for every collection of at most $t$ simple paths in
+$G$, the subgraph induced by the union of their vertex sets is properly $3$-colorable. In
+particular, every simple path and every simple cycle (odd or even) of $G$ induces a subgraph of
+chromatic number at most $3$, while some odd cycle achieves induced chromatic number $3$. Hence a
+chromatic threshold $f(k)$ forcing every finite graph with $\chi(G) \ge f(k)$ to contain a (not
+necessarily induced) odd cycle whose vertex set induces a subgraph of chromatic number at least $k$
+fails to exist for every integer $k \ge 4$ and exists if and only if $k = 3$ (with sharp value
+$f(3) = 3$); likewise, no constant bounds the chromatic number of connected finite graphs of
+arbitrarily large odd girth whose paths all induce $3$-colorable subgraphs, and the ratio of the
+chromatic number to the maximum path-induced chromatic number is unbounded even when the latter
+equals $3$. The construction grades a single-vertex-branching Zykov--Burling tower into the
+$\ell_\infty$ unit sphere $\Sigma^D = \partial[-1, 1]^{D+1}$ so that all edges are strictly
+$\delta$-antipodal and cap vertices attach only to tuples concentrated in a ball of radius
+$\frac{3}{2}\varepsilon$ with $\varepsilon = \delta / (10(R + 1))$. Large chromatic number in
+dimension $d_N$ ($d_2 = 0$, $d_{M+1} = M d_M + \binom{M}{2}$, obeying
+$2 d_M = \sum_{j=0}^{M-3} (M - 1)!/j!$ for all $M \ge 3$) is certified by an asymmetric compact
+cover subadditivity inequality for symmetric category and an elementary, homology-free parity proof
+of the finite cubical Tucker--Fan lemma, while $3$-colorability of $t$-path unions propagates via a
+low-drift bipartite-core extension invariant. We also establish a parity-lossless pointwise
+reduction from odd cycles to paths, a finite-order upper bound
+$\chi(G) \le r (\lfloor \log_2 n \rfloor + 1)$ for $n$-vertex graphs whose paths induce
+$r$-colorable subgraphs, and positive chromatic bounds for bounded independence number and
+induced-$P_\ell$-free graphs. All results are formally verified in Lean without external
+topological axioms or unproved prerequisites.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problems of Erd\H{o}s--Hajnal and Gy\'arf\'as}\label{subsec:problems}
+
+All graphs considered in this paper are finite, undirected, loopless simple graphs
+$G = (V(G), E(G))$. For a subset $S \subseteq V(G)$, write $G[S]$ for the induced subgraph of $G$
+on $S$ and $\chi(G)$ for the chromatic number of $G$, with $\chi(G) = 0$ when $V(G) = \emptyset$.
+For a simple graph $G$ and an integer $t \ge 1$, define the four monotone span-chromatic invariants
+\begin{align}
+  \cchi_{\mathrm{odd}}(G) &= \max\bigl(\{0\} \cup \{\chi(G[V(C)]) :
+    C \text{ is an odd simple cycle in } G\}\bigr), \label{eq:cchi-odd} \\
+  \cchi(G) &= \max\bigl(\{0\} \cup \{\chi(G[V(C)]) :
+    C \text{ is a simple cycle in } G\}\bigr), \label{eq:cchi} \\
+  \pchi(G) &= \max\bigl(\{0\} \cup \{\chi(G[V(P)]) :
+    P \text{ is a simple path in } G\}\bigr), \label{eq:pchi} \\
+  \pchi_t(G) &= \max\Bigl\{\chi\Bigl(G\Bigl[\bigcup_{i=1}^{m} V(P_i)\Bigr]\Bigr) :
+    0 \le m \le t,\ P_1, \dots, P_m \text{ simple paths in } G\Bigr\}, \label{eq:pchi-t}
+\end{align}
+where the cycles in \eqref{eq:cchi-odd}--\eqref{eq:cchi} and the paths in
+\eqref{eq:pchi}--\eqref{eq:pchi-t} are \emph{not} required to be induced (all ambient chords of $G$
+between their vertices are retained in $G[V(C)]$ and $G[V(P)]$), and the paths $P_1, \dots, P_m$ in
+\eqref{eq:pchi-t} need not be disjoint. Since deleting one edge from a simple cycle leaves a simple
+path on the same vertex set, every finite simple graph $G$ and every integer $t \ge 1$ satisfy
+\begin{equation}\label{eq:chain}
+  \cchi_{\mathrm{odd}}(G) \le \cchi(G) \le \pchi(G) \le \pchi_t(G) \le \chi(G).
+\end{equation}
+
+In the 1997 survey \emph{Some recent problems and results in graph theory} \cite[p.~84]{Erd97},
+Paul Erd\H{o}s recorded the following problem of Paul Erd\H{o}s and Andr\'as Hajnal, catalogued by
+Thomas F. Bloom as Erd\H{o}s Problem 640 \cite{Blo26}: for each integer $k \ge 3$, determine
+whether there exists an integer $f(k)$ such that every finite simple graph $G$ with
+$\chi(G) \ge f(k)$ contains an odd simple cycle $C$ (allowing chords in $G$) satisfying
+$\chi(G[V(C)]) \ge k$, that is, $\cchi_{\mathrm{odd}}(G) \ge k$. At $k = 3$, the answer is
+affirmative with sharp value $f(3) = 3$: any graph with $\chi(G) \ge 3$ is non-bipartite and hence
+contains an odd simple cycle $C$, and $\chi(C) = 3$ already forces $\chi(G[V(C)]) \ge 3$, whereas
+$K_2$ shows that $f(3) > 2$. As remarked by Bloom \cite{Blo26}, requiring the cycle to be
+\emph{induced} makes every odd hole $3$-chromatic (existence of odd holes in triangle-free graphs
+of large chromatic number is a theorem of Scott and Seymour; see \cite{SS20}), so chords are
+essential for all $k \ge 4$.
+
+In the same year, in \emph{Fruit Salad} \cite[pp.~7--8]{Gya97}, Andr\'as Gy\'arf\'as investigated
+the dependence of $\chi(G)$ on the cycle- and path-span invariants above (writing $r(G)$ for
+$\pchi(G)$). After discussing the Erd\H{o}s--Hajnal odd-cycle problem and showing in
+\cite[Proposition~4, p.~7]{Gya97} that every graph whose even cycles all span bipartite subgraphs
+is $3$-colorable (a threshold that Theorem~\ref{thm:main}\ref{it:main-4} shows already breaks down
+when even cycles span $3$-colorable subgraphs), Gy\'arf\'as posed the \emph{Path-Colour Conjecture}
+\cite[Conjecture~2, p.~8]{Gya97}: there exists an absolute constant $c$ (suggesting even $c = 4$)
+such that every finite simple graph $G$ with $\pchi(G) \le 3$ is $c$-colorable. Although formulated
+as a weakening of the Erd\H{o}s--Hajnal problem at $k = 4$, a breadth-first layering argument
+(noted on \cite{Blo26} by Raphael Steiner on August 10, 2025 in the shifted form
+$f(k) \le 2 g(k + 1) - 1$, and sharpened pointwise without any shift in $k$ in
+Proposition~\ref{prop:pos}\ref{it:pos-1}) shows that finiteness of $f(k)$ at an individual
+$k \ge 3$ is equivalent to finiteness of the path threshold
+$g(k) = \inf\{N \ge 3 : \forall G,\ \chi(G) \ge N \Rightarrow \pchi(G) \ge k\}$; in particular,
+Gy\'arf\'as's Path-Colour Conjecture is equivalent to the first open case $k = 4$ of Erd\H{o}s
+Problem 640.
+
+Both problems remained open for nearly three decades. Bert Randerath and Ingo Schiermeyer
+\cite{RS02} proved the finite-order upper bound $\chi(G) \le \pchi(G) \log_{8/7}|V(G)|$, ruling out
+small counterexamples. Gy\'arf\'as \cite[Question~1.6]{Gya23} highlighted the Path-Colour
+Conjecture again among open problems in graph coloring. Ben Cameron and Alexander Clow \cite{CC25}
+undertook a systematic study of Gy\'arf\'as's conjecture (restated as
+\cite[Conjecture~1.1, p.~2]{CC25}), proving bounds in structured families, building for each
+$r \ge 1$ finite graphs with $\pchi(G) \le r$ and $\chi(G) \ge \lfloor 3 r / 2 \rfloor - 1$
+\cite[Theorem~1.2, p.~3]{CC25} (giving only $\chi(G) \ge 3$ at $r = 3$), and conjecturing in
+\cite[Conjecture~7.6, p.~29]{CC25} that for every constant $c > 0$ there is a finite graph $G$ with
+$\chi(G) > c\,\pchi(G)$. Shuyan Chen \cite{Che26a} studied the additive odd-cycle span defect
+$F(n) = \max\{\chi(G) - \cchi_{\mathrm{odd}}(G) : |V(G)| \le n\}$, showing
+$n^{1/6 - o(1)} \le F(n) < \sqrt{6 n}$ via graphs where $\cchi_{\mathrm{odd}}(G) \to \infty$ with
+$\chi(G)$ while noting in \cite[Section~1, p.~1]{Che26a} that Erd\H{o}s Problem 640 remained open,
+and in \cite{Che26b} proved hypergraph universality and failure of the integral and fractional
+Erd\H{o}s--P\'osa properties for odd cycles of induced chromatic number at least $k + 1$ in graphs
+with $\chi(G) = k + 1$ and $\omega(G) = k$.
+
+\subsection{Main results}\label{subsec:results}
+
+Our main theorem resolves both Erd\H{o}s Problem 640 (for every $k \ge 4$) and Gy\'arf\'as's
+Path-Colour Conjecture in the negative, simultaneously prescribing an arbitrary chromatic number
+$N \ge 3$, an arbitrary finite path-union multiplicity $t \ge 1$, and an arbitrary odd-girth lower
+bound $g \ge 3$ (forcing triangle-freeness and local bipartiteness at any fixed radius) via a
+completely explicit deterministic construction.
+
+\begin{theorem}[Main construction]\label{thm:main}
+For all integers $N \ge 3$, $t \ge 1$, and $g \ge 3$, there exists an explicit finite connected
+simple graph $G$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:main-1} $\chi(G) = N$;
+  \item\label{it:main-2} every odd simple cycle (and every odd closed walk) of $G$ has length
+    strictly greater than $g$; in particular $G$ is triangle-free and has clique number
+    $\omega(G) = 2$;
+  \item\label{it:main-3} for every integer $0 \le m \le t$ and all (not necessarily disjoint)
+    simple paths $P_1, \dots, P_m$ in $G$, the induced subgraph
+    $G[\bigcup_{i=1}^m V(P_i)]$ is properly $3$-colorable;
+  \item\label{it:main-4} every simple path and every simple cycle (odd or even) of $G$ induces a
+    subgraph of chromatic number at most $3$, and $G$ contains an odd simple cycle whose vertex set
+    induces a subgraph of chromatic number $3$, so that
+    \begin{equation}\label{eq:all-three}
+      \cchi_{\mathrm{odd}}(G) = \cchi(G) = \pchi(G) = \pchi_t(G) = 3.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:main} yields the unconditional disproof and exact $k = 3$ dichotomy for Erd\H{o}s
+Problem 640, the disproof of Gy\'arf\'as's Path-Colour Conjecture
+\cite[Conjecture~2]{Gya97}, \cite[Question~1.6]{Gya23}, \cite[Conjecture~1.1]{CC25} even at
+arbitrarily large odd girth, and the affirmative resolution of Cameron and Clow's unbounded-ratio
+conjecture \cite[Conjecture~7.6]{CC25} in the fixed-denominator regime $\pchi(G) = 3$.
+
+\begin{corollary}[Disproof and dichotomy for Erd\H{o}s Problem 640]\label{cor:erdos640}
+For an integer $k \ge 3$, consider the assertion that there exists $N \in \N$ such that every
+finite simple graph $G$ with $\chi(G) \ge N$ contains an odd simple cycle $C$ satisfying
+$\chi(G[V(C)]) \ge k$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:cor640-1} This assertion is false for every integer $k \ge 4$; in particular,
+    Erd\H{o}s Problem 640 \cite[p.~84]{Erd97}, \cite{Blo26} has a negative answer.
+  \item\label{it:cor640-2} This assertion holds if and only if $k = 3$, where the least valid
+    threshold is $N = 3$ (sharpness witnessed by $K_2$).
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[Disproof of Gy\'arf\'as's conjecture and proof of Cameron--Clow Conjecture 7.6]\label{cor:gyarfas}
+For every integer $g \ge 3$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:corg-1} There is no integer $N$ such that every finite connected simple graph $G$
+    of odd girth strictly greater than $g$ with $\pchi(G) \le 3$ satisfies $\chi(G) \le N$.
+  \item\label{it:corg-2} For every real number $c$, there exists a finite connected simple graph
+    $G$ of odd girth strictly greater than $g$ with $\pchi(G) \le 3$ and $\chi(G) > 3 c$.
+\end{enumerate}
+\end{corollary}
+
+The sphere dimension governing the level-$M$ tower graph ($M \ge 2$) is the integer sequence
+$(d_M)_{M \ge 2}$ defined recursively by
+\begin{equation}\label{eq:dM-rec}
+  d_2 = 0, \qquad d_{M+1} = M d_M + \binom{M}{2} \quad (M \ge 2),
+\end{equation}
+beginning $d_2 = 0$, $d_3 = 1$, $d_4 = 6$, $d_5 = 30$, $d_6 = 160$, $d_7 = 975$. To keep the entire
+proof and its Lean formalization free of singular homology or topological degree theory, we prove
+the topological lower bound on the $\ell_\infty$ unit sphere
+$\Sigma^D = \{x \in [-1, 1]^{D+1} : \|x\|_\infty = 1\}$ directly from a self-contained finite
+parity proof of the cubical Tucker--Fan theorem (cf.\ Tucker \cite{Tuc46} and Fan \cite{Fan52};
+equivalent to the Borsuk--Ulam theorem \cite{Bor33} in Lyusternik--Shnirelman covering form, whose
+application to graph coloring began with Lov\'asz \cite{Lov78}).
+
+\begin{theorem}[Finite cubical Tucker--Fan theorem and symmetric category of $\Sigma^D$]\label{thm:tucker}
+The following assertions hold:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:tf-1} For all integers $n \ge 0$ and $K \ge 1$, every labeling
+    $\lambda : \{-K, \dots, K\}^{n+1} \to \{\pm 1, \dots, \pm(n + 1)\}$ satisfying
+    $\lambda(-v) = -\lambda(v)$ on $\{v \in \{-K, \dots, K\}^{n+1} : \max_i |v_i| = K\}$ admits two
+    sign-compatible grid-neighbors $u, v \in \{-K, \dots, K\}^{n+1}$ (that is, $|u_i - v_i| \le 1$
+    and $u_i v_i \ge 0$ in every coordinate) with $\lambda(u) = -\lambda(v)$.
+  \item\label{it:tf-2} For every integer $D \ge 1$, no $D$ open subsets
+    $O_1, \dots, O_D \subseteq \R^{D+1}$ with $O_j \cap (-O_j) = \emptyset$ for all $1 \le j \le D$
+    satisfy $\Sigma^D \subseteq \bigcup_{j=1}^D (O_j \cup (-O_j))$; thus the symmetric category of
+    $\Sigma^D$ equals $D + 1$.
+  \item\label{it:tf-3} For every integer $M \ge 3$, the recursion \eqref{eq:dM-rec} satisfies the
+    exact closed forms
+    \begin{equation}\label{eq:dM-closed}
+      2 d_M = \sum_{j=0}^{M-3} \frac{(M - 1)!}{j!} = \lfloor e (M - 1)! \rfloor - M.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Overcoming the level-$4$ pinning obstruction via $\Sigma^D$-grading]\label{rem:obstruction}
+Classical triangle-free constructions of large chromatic number fail to bound
+\eqref{eq:cchi-odd}--\eqref{eq:pchi-t}: Mycielskians of odd cycles are Hamiltonian of odd order (so
+$\cchi_{\mathrm{odd}} = \chi$), and Erd\H{o}s--Hajnal shift graphs have $\cchi_{\mathrm{odd}}$
+growing linearly with $\chi$. Single-vertex-branching trees built after Zykov \cite{Zyk49} and
+Burling \cite{Bur65} (see Pournajafi and Trotignon \cite{PT23} and Scott and Seymour \cite{SS20})
+are natural candidates because any simple path enters at most $2 P$ descendant cones below each
+node copy $H(\sigma)$ of a $P$-level branching tree, permitting all non-pinned cap vertices to take
+color $3$ whenever all visited cap-neighbors in $H(\sigma)$ receive colors in $\{1, 2\}$. In an
+ungraded Zykov--Burling tree, however, this two-color pinning fails at $M = 4$: two level-$4$ cap
+vertices sharing a foot $a_0$ in $H(\sigma_0)$ can attach to the endpoints $a_1, b_1$ of an
+odd-length path inside $H(\sigma_1)$, forming an odd cycle on pinned vertices even at large odd
+girth. Grading vertices into $(\Sigma^D, \|\cdot\|_\infty)$ with strictly $\delta$-antipodal edges
+and restricting each cap to a $\frac{3}{2}\varepsilon$-ball around a net point $p_\gamma$ (with cap
+coordinate $-p_\gamma$ and $\varepsilon = \delta / (10(R + 1))$) removes this obstruction across
+all levels at once: in that configuration $a_1$ and $b_1$ lie within distance $6\varepsilon$, while
+any odd-length path inside the low-drift core $H(\sigma_1)[F_{\sigma_1}]$ enforces
+$\|\pt(b_1) - (-\pt(a_1))\|_\infty < \varepsilon$, contradicting
+$2 = \|\pt(a_1) - (-\pt(a_1))\|_\infty < 7\varepsilon < 2$. Internal level-$3$ caps thus absorb
+every odd parity twist via color $3$, whereas even cycles (such as $4$-cycles through shared feet)
+remain compatible with bipartiteness and low drift. Dually, restricting caps to
+$\frac{3}{2}\varepsilon$-balls requires a single rainbow $\varepsilon$-ball in each $H(\sigma)$,
+which our asymmetric compact cover inequality (Lemma~\ref{lem:subadd}) guarantees in dimension
+$d_{M+1} = M d_M + \binom{M}{2}$.
+\end{remark}
+
+We complement Theorem~\ref{thm:main} with four structural and positive results delineating its
+exact scope: a parity-lossless pointwise reduction from odd cycles to paths, a base-$2$ logarithmic
+finite-order bound (forcing exponential order in $N$ for every counterexample), and positive
+$\chi$-bounds under bounded independence number or a forbidden induced path $P_\ell$.
+
+\begin{proposition}[Pointwise reduction, logarithmic bound, and positive regimes]\label{prop:pos}
+Let $G$ be a finite simple graph on $n$ vertices.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:pos-1} \textup{(Pointwise odd-cycle-to-path reduction.)} For all integers
+    $k \ge 3$ and $m \ge 3$, if $\chi(G) \ge 2 m + 1$ and every induced subgraph $J$ of $G$ with
+    $\chi(J) \ge m$ satisfies $\pchi(J) \ge k$, then $\cchi_{\mathrm{odd}}(G) \ge k$. Thus in every
+    hereditary class $\mathcal{C}$, the thresholds
+    $f_{\mathrm{path}}^{\mathcal{C}}(k) = \inf\{N \ge 3 :
+    \forall H \in \mathcal{C},\ \chi(H) \ge N \Rightarrow \pchi(H) \ge k\}$ and
+    $f_{\mathrm{odd}}^{\mathcal{C}}(k)$ (defined analogously with $\cchi_{\mathrm{odd}}$) satisfy
+    $f_{\mathrm{path}}^{\mathcal{C}}(k) \le f_{\mathrm{odd}}^{\mathcal{C}}(k) \le
+    2 f_{\mathrm{path}}^{\mathcal{C}}(k) + 1$ for every $k \ge 3$.
+  \item\label{it:pos-2} \textup{(Finite-order heavy-path bound.)} If $n \ge 1$ and
+    $\pchi(G) \le r$, then
+    \begin{equation}\label{eq:log-path}
+      \chi(G) \le r \bigl(\lfloor \log_2 n \rfloor + 1\bigr),
+    \end{equation}
+    and if $n \ge 1$, $k \ge 3$, and $\cchi_{\mathrm{odd}}(G) < k$, then
+    \begin{equation}\label{eq:log-odd}
+      \chi(G) \le 2 (k - 1) \bigl(\lfloor \log_2 n \rfloor + 1\bigr) + 2.
+    \end{equation}
+    In particular, any graph $G$ with $\chi(G) = N \ge 3$ has $|V(G)| \ge 2^{\lceil N / 3 \rceil - 1}$
+    when $\pchi(G) = 3$ and $|V(G)| \ge 2^{\lceil (N - 2) / 6 \rceil - 1}$ when
+    $\cchi_{\mathrm{odd}}(G) = 3$.
+  \item\label{it:pos-3} \textup{(Bounded independence number.)} If $\alpha(G) \le a$ ($a \ge 1$)
+    and $\pchi_t(G) \le r$ ($t \ge 1$), then $\chi(G) \le \lceil a / t \rceil r$; hence every
+    witness $G$ in Theorem~\ref{thm:main} obeys $\alpha(G) \ge t(\lceil N / 3 \rceil - 1) + 1$.
+  \item\label{it:pos-4} \textup{(Forbidden induced path $P_\ell$.)} For all $\ell \ge 2$ and
+    $w \ge 1$, if $G$ is induced-$P_\ell$-free and $\omega(G) \le w$, then
+    $\chi(G) \le (\ell - 1)^{w - 1}$. Hence for every $k \ge 3$, every induced-$P_\ell$-free graph
+    $G$ with $\cchi_{\mathrm{odd}}(G) < k$ satisfies
+    $\chi(G) \le (\ell - 1)^{2 \lfloor k / 2 \rfloor - 1}$, and every witness $G$ in
+    Theorem~\ref{thm:main} contains an induced path on $N$ vertices.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Relation to prior work and organization}\label{subsec:org}
+
+The odd-cycle span question is due to Erd\H{o}s and Hajnal \cite[p.~84]{Erd97} (Erd\H{o}s Problem
+640 \cite{Blo26}), and the Path-Colour Conjecture is due to Gy\'arf\'as
+\cite[Conjecture~2, p.~8]{Gya97}, \cite[Question~1.6]{Gya23}, studied further by Randerath and
+Schiermeyer \cite{RS02}, Cameron and Clow \cite{CC25}, and Chen \cite{Che26a,Che26b}.
+Theorem~\ref{thm:tucker}\ref{it:tf-1} is a self-contained orthant-cubical form of the combinatorial
+lemma of Tucker \cite{Tuc46} and its alternating-label extension by Fan \cite{Fan52}, yielding the
+covering form of Borsuk's theorem \cite{Bor33} on $\Sigma^D$ in
+Theorem~\ref{thm:tucker}\ref{it:tf-2}. The branching-tree skeleton of Theorem~\ref{thm:tower} goes
+back to Zykov \cite{Zyk49} and Burling \cite{Bur65} (see \cite{PT23}); the new ingredients
+resolving Erd\H{o}s Problem 640 and Gy\'arf\'as's conjecture are the asymmetric compact cover
+subadditivity inequality for $\scat$ (Lemma~\ref{lem:subadd}), the localized
+$\frac{3}{2}\varepsilon$-ball antipodal cap rule on $\Sigma^D$, and the inductive low-drift
+bipartite-core extension invariant (Theorem~\ref{thm:tower}). In Proposition~\ref{prop:pos},
+part~\ref{it:pos-1} removes a maximum independent set inside a high-chromatic distance layer to
+eliminate the $k \mapsto k + 1$ shift in Steiner's reduction \cite{Blo26}; part~\ref{it:pos-2}
+sharpens the logarithmic base in \cite{RS02} from $8/7$ to $2$ (a constant-factor improvement of
+$1 / \log_2(8/7) \approx 5.190893$) via centroid heavy-path peeling parallel to Seymour's
+tree-chromatic upper bound \cite{Sey16}; part~\ref{it:pos-3} pairs the undirected Gallai--Milgram
+path cover \cite{GM60} with $t$-path grouping; and part~\ref{it:pos-4} couples the Gy\'arf\'as path
+induction \cite{Gya87} with odd-clique cycles.
+
+Section~\ref{sec:tucker} proves Theorem~\ref{thm:tucker}\ref{it:tf-1}. Section~\ref{sec:scat}
+establishes Theorem~\ref{thm:tucker}\ref{it:tf-2}--\ref{it:tf-3} and
+Lemmas~\ref{lem:net}--\ref{lem:drift}. Section~\ref{sec:tower} constructs the sphere-graded tower
+$G_M(D, \delta, R)$ and proves Theorem~\ref{thm:tower}. Section~\ref{sec:mainproof} deduces
+Theorem~\ref{thm:main} and Corollaries~\ref{cor:erdos640}--\ref{cor:gyarfas}.
+Section~\ref{sec:pos} proves Proposition~\ref{prop:pos}, and Section~\ref{sec:lean} documents the
+Lean formalization.
+
+\section{Self-Contained Parity Proof of the Finite Cubical Tucker--Fan Lemma}\label{sec:tucker}
+
+Fix integers $n \ge 0$ and $K \ge 1$. For any $d \ge 1$, write
+$V_{d, K} = \{-K, -K + 1, \dots, K\}^d$ and
+$\partial V_{d, K} = \{v \in V_{d, K} : \max_{1 \le i \le d} |v_i| = K\}$. For a Boolean sign
+$s \in \{\mathrm{false}, \mathrm{true}\}$, put $\sigma(s) = +1$ if $s = \mathrm{true}$ and
+$\sigma(s) = -1$ if $s = \mathrm{false}$. We triangulate $V_{d, K}$ antipodally via the Kuhn
+subdivision of each orthant-aligned unit cube.
+
+\begin{definition}[Orthant-Kuhn bulk and boundary simplices]\label{def:orthant}
+For $d \ge 0$, an \emph{orthant $d$-simplex} of mesh $K$ is a triple $o = (b, s, \pi)$, where
+$b : \{1, \dots, d\} \to \Z$, $s : \{1, \dots, d\} \to \{\mathrm{false}, \mathrm{true}\}$, and
+$\pi \in \mathfrak{S}_d$ obey
+\begin{equation}\label{eq:orth}
+  0 \le \sigma(s_i) b_i \qquad \text{and} \qquad |b_i + \sigma(s_i)| \le K
+  \qquad (1 \le i \le d).
+\end{equation}
+Denote by $\mathcal{O}_{d, K}$ the finite set of orthant $d$-simplices. Its $d + 1$ vertices
+$v^0(o), \dots, v^d(o) \in V_{d, K}$ are defined for $0 \le t \le d$ and $1 \le i \le d$ by
+\begin{equation}\label{eq:verts}
+  v^t(o)_i = b_i +
+  \begin{cases}
+    \sigma(s_i) & \text{if } \pi^{-1}(i) \le t, \\
+    0 & \text{if } \pi^{-1}(i) > t.
+  \end{cases}
+\end{equation}
+By \eqref{eq:orth}, $|b_i| \le K - 1 < K$, $|v^t(o)_i| \le K$, and for all $0 \le t_1, t_2 \le d$
+and $1 \le i \le d$ one has $|v^{t_1}(o)_i - v^{t_2}(o)_i| \le 1$ and
+$v^{t_1}(o)_i v^{t_2}(o)_i \ge 0$ (as $b_i$ and $b_i + \sigma(s_i)$ share the same weak sign). A
+\emph{boundary $d$-simplex} on $\partial V_{d+1, K}$ is a triple
+$\beta = (i_0, s_0, o) \in \{1, \dots, d + 1\} \times \{\mathrm{false}, \mathrm{true}\} \times
+\mathcal{O}_{d, K}$, with vertices $w^t(\beta) \in \partial V_{d+1, K}$ ($0 \le t \le d$) obtained
+by inserting the fixed coordinate $\sigma(s_0) K$ at position $i_0$ into $v^t(o)$. Write
+$\mathcal{B}_{d, K}$ for the finite set of boundary $d$-simplices; the antipodal map
+$-\beta = (i_0, \neg s_0, (-b, \neg s, \pi))$ is an involution on $\mathcal{B}_{d, K}$ satisfying
+$w^t(-\beta) = -w^t(\beta)$ for all $0 \le t \le d$.
+\end{definition}
+
+Recall that any finite set $S$ admitting a fixed-point-free involution $f : S \to S$ ($f(f(x)) = x$
+and $f(x) \ne x$ for all $x \in S$) has $|S|$ even, by induction removing pairs $\{x, f(x)\}$.
+
+\begin{lemma}[Bulk and upper-hemisphere facet involutions]\label{lem:invol}
+Let $d \ge 0$ and $K \ge 1$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:inv-1} Call $(o, r) = ((b, s, \pi), r) \in \mathcal{O}_{d+1, K} \times
+    \{0, \dots, d + 1\}$ a \emph{bulk-boundary pair} if $r = 0$ and
+    $|b_{\pi(1)} + \sigma(s_{\pi(1)})| = K$. Bulk-boundary pairs biject with $\mathcal{B}_{d, K}$
+    via $\beta \mapsto (\Psi_{\mathrm{bd}}(\beta), 0)$ preserving the ordered facet
+    $(v^1, \dots, v^{d+1}) = (w^0(\beta), \dots, w^d(\beta))$, and their complement admits a
+    fixed-point-free involution $\Phi_{\mathrm{bulk}}$ preserving the ordered facet
+    $(v^t)_{t \ne r}$.
+  \item\label{it:inv-2} Let $\mathcal{H}_{d+1, K}^+ \subseteq \mathcal{B}_{d+1, K}$ consist of
+    those $\beta = (i_0, s_0, (b, s, \pi))$ with $s_0 = \mathrm{true}$ if $i_0 = d + 2$ and
+    $s_{d+1} = \mathrm{true}$ if $i_0 \le d + 1$; then $\beta \in \mathcal{H}_{d+1, K}^+$ if and
+    only if $-\beta \notin \mathcal{H}_{d+1, K}^+$. Call
+    $(\beta, r) \in \mathcal{H}_{d+1, K}^+ \times \{0, \dots, d + 1\}$ an \emph{equatorial pair} if
+    $i_0 \le d + 1$, $r = d + 1$, $\pi(d + 1) = d + 1$, and $b_{d+1} = 0$. Equatorial pairs biject
+    with $\mathcal{B}_{d, K}$ via $\gamma \mapsto (\Psi_{\mathrm{eq}}(\gamma), d + 1)$ with
+    $w^t(\Psi_{\mathrm{eq}}(\gamma)) = (w^t(\gamma), 0)$ for $0 \le t \le d$, and non-equatorial
+    pairs admit a fixed-point-free involution $\Phi_{\mathrm{hemi}}$ preserving
+    $(w^t(\beta))_{t \ne r}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \ref{it:inv-1}, let $\rho_d \in \mathfrak{S}_{d+1}$ be the cyclic shift $\rho_d(k) = k + 1$
+($1 \le k \le d$), $\rho_d(d + 1) = 1$. For a non-boundary pair
+$((b, s, \pi), r) \in \mathcal{O}_{d+1, K} \times \{0, \dots, d + 1\}$, define
+$\Phi_{\mathrm{bulk}}((b, s, \pi), r)$ as follows:
+\begin{itemize}[leftmargin=1.8em]
+  \item If $r = 0$, put $j_0 = \pi(1)$; non-boundary and \eqref{eq:orth} give
+    $1 \le |b_{j_0} + \sigma(s_{j_0})| \le K - 1$, so replacing $b_{j_0}$ by
+    $b'_{j_0} = b_{j_0} + \sigma(s_{j_0}) \ne 0$ preserves \eqref{eq:orth}. Set
+    $\Phi_{\mathrm{bulk}}((b, s, \pi), 0) = ((b', s, \pi \rho_d), d + 1)$.
+  \item If $1 \le r \le d$, set
+    $\Phi_{\mathrm{bulk}}((b, s, \pi), r) = ((b, s, \pi \tau_{r, r+1}), r)$, where $\tau_{r, r+1}$
+    swaps $r$ and $r + 1$.
+  \item If $r = d + 1$, put $j_d = \pi(d + 1)$. If $b_{j_d} = 0$, negate $s_{j_d}$ to $\neg s_{j_d}$
+    (valid since $K \ge 1$) and retain $b$, $\pi$, and $r = d + 1$. If $b_{j_d} \ne 0$, replace
+    $b_{j_d}$ by $b''_{j_d} = b_{j_d} - \sigma(s_{j_d})$ (so $|b''_{j_d} + \sigma(s_{j_d})| =
+    |b_{j_d}| < K$, staying non-boundary) and set
+    $\Phi_{\mathrm{bulk}}((b, s, \pi), d + 1) = ((b'', s, \pi \rho_d^{-1}), 0)$.
+\end{itemize}
+By direct inspection of \eqref{eq:verts}, $\Phi_{\mathrm{bulk}}$ is a fixed-point-free involution
+(the $r = 0$ case and the $b_{j_d} \ne 0$ branch at $r = d + 1$ are mutual inverses since
+$(\pi \rho_d)(d + 1) = j_0$ and $(\pi \rho_d^{-1})(1) = j_d$, while the other two branches are
+self-inverse and alter $\pi$ or $s_{j_d}$) preserving $(v^t)_{t \ne r}$. On a bulk-boundary pair
+$(o, 0)$, $j_0 = \pi(1)$ obeys $b_{j_0} = \sigma(s_{j_0})(K - 1)$, and deleting coordinate $j_0$
+gives a bijection with $\beta = (j_0, s_{j_0}, o') \in \mathcal{B}_{d, K}$ whose inverse
+$\Psi_{\mathrm{bd}}$ inserts $\sigma(s_0)(K - 1)$ and $s_0$ at $i_0$ and prepends $i_0$ to $\pi$.
+
+For \ref{it:inv-2}, $-\beta$ negates both $s_0$ and $s_{d+1}$, giving the hemisphere partition. On
+a non-equatorial pair $(\beta, r) = ((i_0, s_0, o), r) \in \mathcal{H}_{d+1, K}^+ \times
+\{0, \dots, d + 1\}$: if $(o, r)$ is not bulk-boundary in $\mathcal{O}_{d+1, K}$, apply
+$\Phi_{\mathrm{bulk}}$ to $(o, r)$ with $(i_0, s_0)$ fixed. This stays in
+$\mathcal{H}_{d+1, K}^+$ because $\Phi_{\mathrm{bulk}}$ alters $s$ only when $r = d + 1$ and
+$b_{\pi(d+1)} = 0$, where non-equatoriality forces $\pi(d + 1) \ne d + 1$ whenever
+$i_0 \le d + 1$, and its image is non-equatorial since $b'_{j_0} \ne 0$ in the $r = 0$ case. If
+$(o, r)$ is bulk-boundary ($r = 0$ and $b_{j_0} = \sigma(s_1)(K - 1)$ with $j_0 = \pi(1)$ and
+$s_1 = s_{j_0}$), let $i_1 \ne i_0$ be the ambient index in $\{1, \dots, d + 2\}$ corresponding to
+$j_0$, and define $\Phi_{\mathrm{hemi}}(\beta, 0) = (\beta', 0)$ by fixing coordinate $i_1$ at
+$\sigma(s_1) K$, initializing coordinate $i_0$ at $\sigma(s_0)(K - 1)$ with sign $s_0$ at the front
+of the permutation, and keeping all other coordinates, signs, and relative permutation order. The
+ambient sign vector in $\{\mathrm{false}, \mathrm{true}\}^{d+2}$ is unchanged with final coordinate
+$\mathrm{true}$, so $\beta' \in \mathcal{H}_{d+1, K}^+$ is bulk-boundary at $r = 0$ on coordinate
+$i_0$, satisfies $\beta' \ne \beta$ (as $i_1 \ne i_0$), swaps back to $\beta$, and preserves
+$w^t$ for $1 \le t \le d + 1$. Lastly, equatorial pairs have $i_0 \le d + 1$, $r = d + 1$,
+$\pi(d + 1) = d + 1$, $b_{d+1} = 0$, and $s_{d+1} = \mathrm{true}$, bijecting with
+$\gamma \in \mathcal{B}_{d, K}$ by appending $b_{d+1} = 0$, $s_{d+1} = \mathrm{true}$, and
+$\pi(d + 1) = d + 1$.
+\end{proof}
+
+Call a tuple $z = (z_0, \dots, z_m) \in (\Z \setminus \{0\})^{m+1}$ \emph{positive-alternating}
+(or \emph{negative-alternating}, respectively) if there is $\tau \in \mathfrak{S}_{m+1}$ satisfying
+$|z_{\tau(0)}| < |z_{\tau(1)}| < \dots < |z_{\tau(m)}|$ and, for every $0 \le k \le m$,
+$z_{\tau(k)} > 0$ if and only if $k$ is even (or odd, respectively); call $z$ \emph{alternating} if
+it is positive- or negative-alternating (mutually exclusive since $\tau(0)$ uniquely minimizes
+$|z_i|$; also $-z$ is positive-alternating if and only if $z$ is negative-alternating). For
+$0 \le r \le m + 1$, write $z^{(r)}$ for $z = (z_0, \dots, z_{m+1})$ with entry $r$ omitted.
+
+\begin{lemma}[Non-complementary deletion parity; cf.\ Fan \cite{Fan52}]\label{lem:del}
+Let $d \ge 0$ and $z = (z_0, \dots, z_{d+1}) \in (\Z \setminus \{0\})^{d+2}$ satisfy $z_a \ne -z_b$
+for all $0 \le a, b \le d + 1$, and define
+$S(z) = \{r \in \{0, \dots, d + 1\} : z^{(r)} \text{ is positive-alternating}\}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:del-1} If $|z_k| \le d + 1$ for all $0 \le k \le d + 1$, then
+    $|S(z)| \in \{0, 2\}$ (hence $|S(z)|$ is even).
+  \item\label{it:del-2} Without any upper bound on $|z_k|$, $|S(z)| = 1$ if $z$ is alternating, and
+    $|S(z)| \in \{0, 2\}$ otherwise.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \ref{it:del-1}, assume $S(z) \ne \emptyset$ and pick $r_0 \in S(z)$. Since
+$1 \le |z_k| \le d + 1$, the sorted magnitudes of $z^{(r_0)}$ are $1, 2, \dots, d + 1$, so a unique
+$r_1 \ne r_0$ satisfies $|z_{r_1}| = |z_{r_0}|$, and $z_{r_1} \ne -z_{r_0}$ gives
+$z_{r_1} = z_{r_0}$. Every $r \notin \{r_0, r_1\}$ leaves a repeated magnitude in $z^{(r)}$, while
+$z^{(r_1)}$ shares the multiset of entries of $z^{(r_0)}$, so $S(z) = \{r_0, r_1\}$.
+
+For \ref{it:del-2}, if $|z_{r_0}| = |z_{r_1}|$ for some $r_0 \ne r_1$, then $z$ is not alternating,
+$z_{r_1} = z_{r_0}$, $S(z) \subseteq \{r_0, r_1\}$, and $r_0 \in S(z) \Leftrightarrow r_1 \in S(z)$,
+giving $|S(z)| \in \{0, 2\}$. If $k \mapsto |z_k|$ is injective, sorting the indices preserves both
+$|S(z)|$ and alternation, so assume $|z_0| < |z_1| < \dots < |z_{d+1}|$. Then $r \in S(z)$ holds if
+and only if
+\begin{equation}\label{eq:alt-cut}
+  \bigl(\forall k < r,\ z_k > 0 \Leftrightarrow k \text{ even}\bigr)
+  \qquad \text{and} \qquad
+  \bigl(\forall k > r,\ z_k > 0 \Leftrightarrow k \text{ odd}\bigr).
+\end{equation}
+If $z$ is positive-alternating, \eqref{eq:alt-cut} holds solely at $r = d + 1$; if $z$ is
+negative-alternating, solely at $r = 0$. If $z$ is not alternating and $r_0 \in S(z)$, then
+$S(z) = \{r_0, r_0 + 1\}$ when $(z_{r_0} > 0 \Leftrightarrow r_0 \text{ even})$ (with
+$r_0 < d + 1$), and $S(z) = \{r_0 - 1, r_0\}$ otherwise (with $r_0 > 0$), so $|S(z)| = 2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tucker}\ref{it:tf-1}]
+We first show by induction on $d \ge 0$ that for \emph{every} map $\lambda : V_{d+1, K} \to \Z$
+that is nonzero and antipodal on $\partial V_{d+1, K}$ (with $|\lambda|$ unbounded) and has no
+complementary pair $\lambda(w^{t_1}(\beta)) = -\lambda(w^{t_2}(\beta))$ on any
+$\beta \in \mathcal{B}_{d, K}$, the count
+\begin{equation}\label{eq:pd}
+  p_d(\lambda) = \bigl|\{\beta \in \mathcal{B}_{d, K} :
+    (\lambda(w^0(\beta)), \dots, \lambda(w^d(\beta))) \text{ is positive-alternating}\}\bigr|
+\end{equation}
+is odd. At $d = 0$, $\mathcal{B}_{0, K}$ consists of $(+K)$ and $(-K)$ with
+$\lambda(-K) = -\lambda(+K) \ne 0$, so $p_0(\lambda) = 1$. For $d \to d + 1$, the partition
+$\mathcal{B}_{d+1, K} = \mathcal{H}_{d+1, K}^+ \sqcup (-\mathcal{H}_{d+1, K}^+)$ of
+Lemma~\ref{lem:invol}\ref{it:inv-2} and boundary antipodality yield
+\begin{equation}\label{eq:pd-hemi}
+  p_{d+1}(\lambda) = \bigl|\{\beta \in \mathcal{H}_{d+1, K}^+ :
+    (\lambda(w^0(\beta)), \dots, \lambda(w^{d+1}(\beta))) \text{ is alternating}\}\bigr|.
+\end{equation}
+Let $\mathcal{P}$ be the set of $(\beta, r) \in \mathcal{H}_{d+1, K}^+ \times \{0, \dots, d + 1\}$
+whose facet $(\lambda(w^t(\beta)))_{t \ne r}$ is positive-alternating. Summing
+Lemma~\ref{lem:del}\ref{it:del-2} over $\beta \in \mathcal{H}_{d+1, K}^+$ and using
+\eqref{eq:pd-hemi} gives $|\mathcal{P}| \equiv p_{d+1}(\lambda) \pmod{2}$. Splitting
+$\mathcal{P} = \mathcal{P}_{\mathrm{eq}} \sqcup \mathcal{P}_{\mathrm{non}}$ via
+Lemma~\ref{lem:invol}\ref{it:inv-2}, $\Phi_{\mathrm{hemi}}$ acts as a fixed-point-free involution
+on $\mathcal{P}_{\mathrm{non}}$ (so $|\mathcal{P}_{\mathrm{non}}|$ is even), while
+$\Psi_{\mathrm{eq}}$ identifies $|\mathcal{P}_{\mathrm{eq}}| = p_d(\lambda')$ for the equatorial
+restriction $\lambda'(w) = \lambda(w, 0)$ (which stays nonzero, boundary-antipodal, and
+complementary-free on $\mathcal{B}_{d, K}$, as $|\lambda'|$ need not be bounded by $d + 1$). Thus
+$|\mathcal{P}_{\mathrm{eq}}|$ is odd by induction, and hence $p_{d+1}(\lambda)$ is odd.
+
+Now let $\lambda : V_{n+1, K} \to \{\pm 1, \dots, \pm(n + 1)\}$ be antipodal on
+$\partial V_{n+1, K}$ and suppose no sign-compatible grid-neighbors $u, v \in V_{n+1, K}$ satisfy
+$\lambda(u) = -\lambda(v)$. Let $\mathcal{Q}$ be the set of
+$(o, r) \in \mathcal{O}_{n+1, K} \times \{0, \dots, n + 1\}$ with $(\lambda(v^t(o)))_{t \ne r}$
+positive-alternating. Summing Lemma~\ref{lem:del}\ref{it:del-1} over $o \in \mathcal{O}_{n+1, K}$
+shows that $|\mathcal{Q}|$ is even, whereas splitting
+$\mathcal{Q} = \mathcal{Q}_{\mathrm{bd}} \sqcup \mathcal{Q}_{\mathrm{int}}$ via
+Lemma~\ref{lem:invol}\ref{it:inv-1} shows that $|\mathcal{Q}_{\mathrm{int}}|$ is even (via
+$\Phi_{\mathrm{bulk}}$) and $|\mathcal{Q}_{\mathrm{bd}}| = p_n(\lambda)$ is odd by \eqref{eq:pd}, a
+contradiction.
+\end{proof}
+
+\section{Symmetric Category on $\Sigma^D$ and Signed Antipodal Drift}\label{sec:scat}
+
+For each integer $D \ge 1$, equip $\R^{D+1}$ and its compact nonempty $\ell_\infty$ unit sphere with
+\begin{equation}\label{eq:sigma}
+  \Sigma^D = \bigl\{x = (x_1, \dots, x_{D+1}) \in [-1, 1]^{D+1} : \|x\|_\infty = 1\bigr\},
+  \qquad d(x, y) = \|x - y\|_\infty = \max_{1 \le i \le D+1} |x_i - y_i|.
+\end{equation}
+For all $x, y \in \Sigma^D$ and nonempty $S \subseteq \R^{D+1}$, one has $-x \in \Sigma^D$,
+$d(-x, -y) = d(x, y)$, $d(x, -x) = 2\|x\|_\infty = 2$, and $\dist(-x, -S) = \dist(x, S)$, where
+$\dist(x, S) = \inf_{z \in S} d(x, z)$.
+
+\begin{lemma}[Explicit finite rational $\rho$-nets on $\Sigma^D$]\label{lem:net}
+For every integer $D \ge 1$ and real $\rho > 0$, putting $K = \max(1, \lceil 1 / \rho \rceil)$, the
+finite set
+\begin{equation}\label{eq:net}
+  \mathcal{N}_D(\rho) = \Bigl\{\Bigl(\frac{a_1}{K}, \dots, \frac{a_{D+1}}{K}\Bigr) :
+    (a_1, \dots, a_{D+1}) \in \partial V_{D+1, K}\Bigr\} \subseteq \Sigma^D
+\end{equation}
+has cardinality $|\mathcal{N}_D(\rho)| = (2 K + 1)^{D+1} - (2 K - 1)^{D+1} \ge 2$, and for every
+$y \in \Sigma^D$ there exists $p \in \mathcal{N}_D(\rho)$ with
+$d(y, p) \le \frac{1}{2 K} \le \frac{\rho}{2} \le \rho$.
+\end{lemma}
+
+\begin{proof}
+Counting $V_{D+1, K} \setminus V_{D+1, K-1}$ gives the cardinality. Given $y \in \Sigma^D$, set
+$a_i = \lfloor K y_i + 1/2 \rfloor \in \Z$, so $|K y_i - a_i| \le 1/2$ and $|a_i| \le K$ (since
+$-K - 1 < a_i < K + 1$). Picking $i_0$ with $|y_{i_0}| = 1$ forces $a_{i_0} = \pm K$, so
+$p = a / K \in \mathcal{N}_D(\rho)$ and $|y_i - a_i / K| \le 1/(2 K) \le \rho/2 \le \rho$ for all
+$i$.
+\end{proof}
+
+Call $Y \subseteq \Sigma^D$ \emph{symmetric} if $-Y = Y$. For compact symmetric
+$Y \subseteq \Sigma^D$, define its \emph{symmetric category} $\scat(Y) \in \{0, \dots, D + 1\}$ to
+be the least $k \in \N$ admitting open sets $O_1, \dots, O_k \subseteq \R^{D+1}$ with
+$O_j \cap (-O_j) = \emptyset$ ($1 \le j \le k$) and
+$Y \subseteq \bigcup_{j=1}^k (O_j \cup (-O_j))$. The half-spaces $\{x_j > 0\}$ ($1 \le j \le D + 1$)
+witness $\scat(Y) \le D + 1$, and $\scat(Y) = 0$ if and only if $Y = \emptyset$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:tucker}\ref{it:tf-2}--\ref{it:tf-3}]
+For \ref{it:tf-2}, suppose open sets $O_1, \dots, O_D \subseteq \R^{D+1}$ with
+$O_j \cap (-O_j) = \emptyset$ satisfy $\Sigma^D \subseteq \bigcup_{j=1}^D (O_j \cup (-O_j))$. Each
+$C_j^+ = \Sigma^D \setminus O_j$ and $C_j^- = \Sigma^D \setminus (-O_j) = -C_j^+$ is compact and
+nonempty (else $O_j$ contains both $x_0$ and $-x_0$ for any $x_0 \in \Sigma^D$). The continuous
+function
+\begin{equation}\label{eq:lebesgue}
+  f(x) = \max_{1 \le j \le D} \max\bigl(\dist(x, C_j^+),\, \dist(x, C_j^-)\bigr)
+\end{equation}
+is strictly positive on compact $\Sigma^D$, so $\eta = \min_{x \in \Sigma^D} f(x) > 0$. Set
+$K = \lceil 1 / \eta \rceil + 1 \ge 1$ ($1 / K < \eta$). No $x \in \Sigma^D$ and $j$ can obey both
+$\dist(x, C_j^+) \ge \eta$ and $\dist(x, C_j^-) \ge \eta$, since $O_j \cap (-O_j) = \emptyset$.
+Define $\lambda : V_{D+1, K} \to \{\pm 1, \dots, \pm(D + 1)\}$ by $\lambda(v) = +(D + 1)$ for
+$v \notin \partial V_{D+1, K}$, while for $v \in \partial V_{D+1, K}$ let $x_v = v / K \in \Sigma^D$,
+let $j(v) \in \{1, \dots, D\}$ be least with
+$\max(\dist(x_v, C_j^+), \dist(x_v, C_j^-)) \ge \eta$, and put $\lambda(v) = +j(v)$ if
+$\dist(x_v, C_{j(v)}^+) \ge \eta$ and $\lambda(v) = -j(v)$ otherwise. Since
+$\dist(-x_v, C_j^\pm) = \dist(x_v, C_j^\mp)$, $\lambda(-v) = -\lambda(v)$ on
+$\partial V_{D+1, K}$. Theorem~\ref{thm:tucker}\ref{it:tf-1} (with $n = D$) yields
+$u, v \in V_{D+1, K}$ with $\|u - v\|_\infty \le 1$ and $\lambda(u) = -\lambda(v)$. As $-(D + 1)$
+is omitted, $u, v \in \partial V_{D+1, K}$ and (after swapping if needed) $\lambda(u) = +j$ and
+$\lambda(v) = -j$ for some $1 \le j \le D$. Then $\dist(x_u, C_j^+) \ge \eta$, while
+$x_v \in -O_j \subseteq \R^{D+1} \setminus O_j$ gives $x_v \in C_j^+$, contradicting
+$\eta \le \dist(x_u, C_j^+) \le d(x_u, x_v) \le 1 / K < \eta$.
+
+For \ref{it:tf-3}, $2 d_3 = 2 = 2!/0!$, and if $2 d_M = \sum_{j=0}^{M-3} (M - 1)!/j!$ ($M \ge 3$),
+then \eqref{eq:dM-rec} gives
+$2 d_{M+1} = M(2 d_M) + M(M - 1) = \sum_{j=0}^{M-3} M!/j! + M!/(M - 2)! = \sum_{j=0}^{M-2} M!/j!$.
+Adding $M = (M - 1)!/(M - 2)! + (M - 1)!/(M - 1)!$ yields $e(M - 1)! = 2 d_M + M + r_M$ with
+$0 < r_M = \sum_{j=M}^\infty (M - 1)!/j! < 1/(M - 1) < 1$, so $\lfloor e(M - 1)! \rfloor = 2 d_M + M$.
+\end{proof}
+
+Table~\ref{tab:dM} records the exact values of $d_M$, the category threshold
+$\scat(\Sigma^{d_M}) = d_M + 1$, the increment $\binom{M-1}{2}$, the normalized ratio
+$d_M / (M - 1)! \to e / 2 \approx 1.359141$, and the remainder $r_M = e(M - 1)! - (2 d_M + M)$ for
+$2 \le M \le 11$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values and factorial asymptotics of the category-dimension sequence $d_M$ in
+\eqref{eq:dM-rec}--\eqref{eq:dM-closed} for $2 \le M \le 11$ (limiting ratio
+$e / 2 \approx 1.359141$).}\label{tab:dM}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$M$ & $d_M$ & $d_M + 1$ & $\binom{M-1}{2}$ & $d_M / (M - 1)!$ & $r_M$ \\
+\midrule
+$2$  & $0$       & $1$       & $0$  & $0.000000$ & $0.718282$ \\
+$3$  & $1$       & $2$       & $1$  & $0.500000$ & $0.436564$ \\
+$4$  & $6$       & $7$       & $3$  & $1.000000$ & $0.309691$ \\
+$5$  & $30$      & $31$      & $6$  & $1.250000$ & $0.238764$ \\
+$6$  & $160$     & $161$     & $10$ & $1.333333$ & $0.193819$ \\
+$7$  & $975$     & $976$     & $15$ & $1.354167$ & $0.162916$ \\
+$8$  & $6846$    & $6847$    & $21$ & $1.358333$ & $0.140415$ \\
+$9$  & $54796$   & $54797$   & $28$ & $1.359028$ & $0.123323$ \\
+$10$ & $493200$  & $493201$  & $36$ & $1.359127$ & $0.109911$ \\
+$11$ & $4932045$ & $4932046$ & $45$ & $1.359139$ & $0.099112$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lemma}[Asymmetric compact cover subadditivity for $\scat$]\label{lem:subadd}
+Let $D \ge 1$ and $m \ge 1$ be integers, let $Y \subseteq \Sigma^D$ be compact and symmetric, and
+let $F_1, \dots, F_m \subseteq Y$ be compact (not necessarily symmetric) subsets with
+$Y = \bigcup_{\alpha=1}^m F_\alpha$. Put $A_\alpha = F_\alpha \cap (-F_\alpha)$ for
+$1 \le \alpha \le m$. Then
+\begin{equation}\label{eq:subadd}
+  \scat(Y) \le \binom{m}{2} + \sum_{\alpha=1}^m \scat(A_\alpha).
+\end{equation}
+In particular, if $\scat(Y) \ge m s + \binom{m}{2} + 1$ for an integer $s \ge 0$, then some
+$\alpha \in \{1, \dots, m\}$ satisfies $\scat(A_\alpha) \ge s + 1$.
+\end{lemma}
+
+\begin{proof}
+For each $1 \le \alpha \le m$, put $s_\alpha = \scat(A_\alpha)$ and select open sets
+$O_{\alpha, 1}, \dots, O_{\alpha, s_\alpha} \subseteq \R^{D+1}$ with
+$O_{\alpha, j} \cap (-O_{\alpha, j}) = \emptyset$ and
+$A_\alpha \subseteq \bigcup_{j=1}^{s_\alpha} (O_{\alpha, j} \cup (-O_{\alpha, j}))$. The symmetric
+open set $U = \bigcup_{\alpha=1}^m \bigcup_{j=1}^{s_\alpha} (O_{\alpha, j} \cup (-O_{\alpha, j}))$
+leaves $Y' = Y \setminus U$ compact, symmetric, and disjoint from every $A_\alpha$. For each of the
+$\binom{m}{2}$ pairs $1 \le \alpha < \beta \le m$ (none when $m = 1$, where $A_1 = Y$ and
+$Y' = \emptyset$), put
+\begin{equation}\label{eq:Kab}
+  K_{\alpha\beta}^+ = Y' \cap F_\alpha \cap (-F_\beta), \qquad
+  K_{\alpha\beta}^- = Y' \cap F_\beta \cap (-F_\alpha) = -K_{\alpha\beta}^+.
+\end{equation}
+Both sets in \eqref{eq:Kab} are compact and disjoint, since
+$K_{\alpha\beta}^+ \cap K_{\alpha\beta}^- \subseteq Y' \cap A_\alpha = \emptyset$, and they cover
+$Y'$: any $x \in Y'$ satisfies $x \in F_\alpha$ and $-x \in F_\beta$ for some $\alpha \ne \beta$
+(as $x \notin A_\alpha$), placing $x \in K_{\alpha\beta}^+$ if $\alpha < \beta$ and
+$x \in K_{\beta\alpha}^-$ if $\beta < \alpha$. Put $W_{\alpha\beta} = \emptyset$ if
+$K_{\alpha\beta}^+ = \emptyset$; otherwise compactness gives
+$\eta_{\alpha\beta} = \min_{u \in K_{\alpha\beta}^+} \dist(u, K_{\alpha\beta}^-) > 0$, and the open
+neighborhood $W_{\alpha\beta} = \{z \in \R^{D+1} : \dist(z, K_{\alpha\beta}^+) < \eta_{\alpha\beta}/3\}$
+satisfies $K_{\alpha\beta}^\pm \subseteq \pm W_{\alpha\beta}$ and
+$W_{\alpha\beta} \cap (-W_{\alpha\beta}) = \emptyset$ by the triangle inequality. Combining the
+$\sum_{\alpha=1}^m s_\alpha$ sets $O_{\alpha, j}$ with the $\binom{m}{2}$ sets $W_{\alpha\beta}$
+covers $Y$, proving \eqref{eq:subadd} and hence the pigeonhole consequence.
+\end{proof}
+
+\begin{remark}\label{rem:d4-sharp}
+At $m = 3$ and $s = d_3 = 1$, Lemma~\ref{lem:subadd} yields $d_4 = 3 \cdot 1 + \binom{3}{2} = 6$,
+which is sharp: on $\Sigma^5$, pulling back three closed $120^\circ$ sectors across the three
+orthogonal coordinate $2$-planes gives three compact sets covering $\Sigma^5$ with each
+$\scat(A_\alpha) \le 1$, attaining $3 + 1 + 1 + 1 = 6 = \scat(\Sigma^5)$.
+\end{remark}
+
+For $\ell \in \N$ and $x \in \R^{D+1}$, write $(-1)^\ell x$ for $x$ if $\ell$ is even and $-x$ if
+$\ell$ is odd, so $d((-1)^\ell x, (-1)^\ell y) = d(x, y)$ and
+$(-1)^{\ell_1 + \ell_2} x = (-1)^{\ell_2}((-1)^{\ell_1} x)$.
+
+\begin{lemma}[Signed antipodal drift, odd girth, and bipartiteness]\label{lem:drift}
+Let $D \ge 1$, and let $G$ be a simple graph equipped with a map $\pt : V(G) \to \Sigma^D$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item\label{it:dr-1} If $a, b, c \in \R^{D+1}$, $\ell_1, \ell_2 \in \N$, and
+    $\beta_1, \beta_2 \in \R$ obey $d(b, (-1)^{\ell_1} a) < \beta_1$ and
+    $d(c, (-1)^{\ell_2} b) < \beta_2$, then $d(c, (-1)^{\ell_1 + \ell_2} a) < \beta_1 + \beta_2$.
+  \item\label{it:dr-2} If $\delta > 0$ and $d(\pt(u), -\pt(v)) < \delta$ for every $u v \in E(G)$,
+    then every closed walk of odd length $\ell$ in $G$ satisfies $\ell > 2 / \delta$.
+  \item\label{it:dr-3} If $0 < \delta < 1$, $d(\pt(u), -\pt(v)) < \delta$ for every $u v \in E(G)$,
+    and a subset $F \subseteq V(G)$ obeys $d(\pt(u_\ell), (-1)^\ell \pt(u_0)) < \delta$ on every
+    simple path $(u_0, \dots, u_\ell)$ ($\ell \ge 0$) in $G[F]$, then $G[F]$ is properly
+    $2$-colorable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~\ref{it:dr-1} follows from
+$d(c, (-1)^{\ell_1 + \ell_2} a) \le d(c, (-1)^{\ell_2} b) + d((-1)^{\ell_2} b, (-1)^{\ell_1 + \ell_2} a)
+< \beta_2 + \beta_1$. For \ref{it:dr-2}, iterating \ref{it:dr-1} along an odd closed walk
+$(u_0, \dots, u_\ell)$ ($u_\ell = u_0$) gives
+$2 = d(\pt(u_0), -\pt(u_0)) = d(\pt(u_\ell), (-1)^\ell \pt(u_0)) < \ell \delta$. For \ref{it:dr-3},
+a graph with no odd simple cycle is properly $2$-colorable (coloring each connected component by
+distance parity from a fixed root produces no monochromatic edge, since a shortest odd closed walk
+is an odd simple cycle); if $G[F]$ had an odd simple cycle $(u_0, \dots, u_{\ell-1}, u_0)$
+($\ell \ge 3$ odd), the even-length simple path $(u_0, \dots, u_{\ell-1})$ would give
+$d(\pt(u_{\ell-1}), \pt(u_0)) < \delta$ while the closing edge gives
+$d(\pt(u_{\ell-1}), -\pt(u_0)) < \delta$, contradicting
+$2 = d(\pt(u_0), -\pt(u_0)) < 2\delta < 2$.
+\end{proof}
+
+\section{The Antipodal Sphere-Graded Zykov--Burling Tower}\label{sec:tower}
+
+For an integer $R \ge 1$ and a simple graph $G$, call $X \subseteq V(G)$ an \emph{$R$-path union}
+in $G$ if $X = \bigcup_{i=1}^m V(P_i)$ for some $0 \le m \le R$ and some (not necessarily disjoint)
+simple paths $P_1, \dots, P_m$ in $G$ (with $X = \emptyset$ for $m = 0$).
+
+\begin{theorem}[Antipodal sphere-graded tower]\label{thm:tower}
+Let $(d_M)_{M \ge 2}$ be given by \eqref{eq:dM-rec}. For every integer $M \ge 2$, every integer
+$D \ge \max(1, d_M)$, every real $\delta \in (0, 1)$, and every integer $R \ge 1$, there exist an
+explicit finite simple graph $G = G_M(D, \delta, R)$ and a map $\pt : V(G) \to \Sigma^D$ satisfying:
+\begin{enumerate}[label=\textup{(P\arabic*)},start=0,leftmargin=2.8em]
+  \item\label{it:P0} $G$ is properly $M$-colorable (and hence $\chi(G) = M$);
+  \item\label{it:P1} \textup{($\delta$-antipodality.)} for every edge $u v \in E(G)$,
+    $d(\pt(u), -\pt(v)) < \delta$;
+  \item\label{it:P2} \textup{(local-category $M$-chromaticity.)} for every compact symmetric set
+    $Y \subseteq \Sigma^D$ with $\scat(Y) \ge d_M + 1$, putting
+    $V_Y = \{v \in V(G) : \exists y \in Y,\ d(\pt(v), y) < \delta\}$, the induced subgraph
+    $G[V_Y]$ is not properly $(M - 1)$-colorable;
+  \item\label{it:P3} \textup{(low-drift bipartite-core extension.)} for every $R$-path union
+    $X \subseteq V(G)$ and every subset $A \subseteq X$ with $|A| \le R$, there exists a subset
+    $F \subseteq X$ with $A \subseteq F$ such that:
+    \begin{enumerate}[label=\textup{(P3\alph*)},leftmargin=2.8em]
+      \item\label{it:P3a} every simple path $(u_0, \dots, u_\ell)$ ($\ell \ge 0$) in $G[F]$ obeys
+        $d(\pt(u_\ell), (-1)^\ell \pt(u_0)) < \delta$ (so $G[F]$ is properly $2$-colorable by
+        Lemma~\ref{lem:drift}\ref{it:dr-3}); and
+      \item\label{it:P3b} every proper $2$-coloring $c_F : F \to \{1, 2\}$ of $G[F]$ extends to a
+        proper $3$-coloring $c_X : X \to \{1, 2, 3\}$ of $G[X]$ satisfying $c_X|_F = c_F$.
+    \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Properties \ref{it:P0} and \ref{it:P2} imply $\chi(G) = M$ on taking $Y = \Sigma^D$, since
+$\scat(\Sigma^D) = D + 1 \ge d_M + 1$ by Theorem~\ref{thm:tucker}\ref{it:tf-2} and
+$V_{\Sigma^D} = V(G)$. We proceed by induction on $M \ge 2$.
+
+\subsection*{Base case $M = 2$}
+Here $d_2 = 0$. Enumerate $\mathcal{N}_D(\delta / 2) = \{q_1, \dots, q_S\} \subseteq \Sigma^D$
+($S \ge 2$) via Lemma~\ref{lem:net}, let $G$ be the matching $\{u_i v_i : 1 \le i \le S\}$ on $2 S$
+distinct vertices, and put $\pt(u_i) = q_i$, $\pt(v_i) = -q_i$. Assigning color $1$ to each $u_i$
+and $2$ to each $v_i$ proves \ref{it:P0}, and $d(q_i, -(-q_i)) = 0 < \delta$ proves \ref{it:P1}.
+For \ref{it:P2}, any compact symmetric $Y \subseteq \Sigma^D$ with $\scat(Y) \ge 1$ contains some
+$y \in Y$; choosing $q_i$ with $d(y, q_i) \le \delta / 2 < \delta$ gives $d(-y, -q_i) < \delta$
+with $-y \in Y$, so the edge $u_i v_i$ lies in $G[V_Y]$ and forbids a $1$-coloring. For \ref{it:P3},
+take $F = X$: every simple path in a matching has length $0$ or $1$ and exact signed drift
+$0 < \delta$, proving \ref{it:P3a}, while $c_X = c_F$ directly proves \ref{it:P3b}.
+
+\subsection*{Inductive step $M \to M + 1$: parameters and construction}
+Assume the theorem holds for $M \ge 2$. Since $d_{M+1} = M d_M + \binom{M}{2} \ge \max(1, d_M)$,
+any $D \ge d_{M+1}$ also obeys $D \ge \max(1, d_M) \ge 1$. Fix $\delta \in (0, 1)$ and $R \ge 1$,
+set
+\begin{equation}\label{eq:eps}
+  \varepsilon = \frac{\delta}{10 (R + 1)} \in \Bigl(0, \frac{\delta}{20}\Bigr] \subset (0, 1),
+\end{equation}
+enumerate $\mathcal{N}_D(\varepsilon / 2) = \{p_1, \dots, p_T\} \subseteq \Sigma^D$ ($T \ge 2$) via
+Lemma~\ref{lem:net}, and define the branching depth $P$ and recursive path budget $R_*$ by
+\begin{equation}\label{eq:PR}
+  P = (M - 1) T + 1, \qquad R_* = R (2 P R + 1).
+\end{equation}
+Note that $R_* - (2 P + 1) R = 2 P R (R - 1) \ge 0$, so $1 \le (2 P + 1) R \le R_*$, and
+$P \ge 2 M - 1 > M$. By the induction hypothesis at $(M, D, \varepsilon, R_*)$, let
+$(H, \pt_H) = G_M(D, \varepsilon, R_*)$ satisfy \ref{it:P0}--\ref{it:P3}; its vertex set
+$V_H = V(H)$ is nonempty because $\chi(H) = M \ge 2$.
+
+Let $\mathcal{T} = \bigsqcup_{s=0}^{P-1} V_H^s$ be the finite set of tuples
+$\sigma = (x_1, \dots, x_s)$ of length $0 \le s \le P - 1$ in $V_H$. For a tuple
+$\rho = (y_1, \dots, y_q)$, write $\rho_{\le k} = (y_1, \dots, y_k)$ ($0 \le k \le q$) and
+$\rho_{< r} = \rho_{\le r - 1}$ ($1 \le r \le q$). Build $(G, \pt)$ as follows:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For each $\sigma \in \mathcal{T}$, introduce a vertex-disjoint isomorphic copy $H(\sigma)$
+    of $H$ via $\iota_\sigma : H \to H(\sigma)$, set $\pt(\iota_\sigma(x)) = \pt_H(x)$ for
+    $x \in V_H$, and add no edges between distinct copies.
+  \item For each $\tau = (x_1, \dots, x_P) \in V_H^P$ and $r \in \{1, \dots, P\}$, put
+    $v(\tau, r) = \iota_{\tau_{< r}}(x_r) \in V(H(\tau_{< r}))$ (pairwise distinct across $r$).
+  \item Define the localized cap index set
+    \begin{equation}\label{eq:capset}
+      \mathcal{I} = \Bigl\{(\tau, I, \gamma) \in V_H^P \times \binom{\{1, \dots, P\}}{M} \times
+        \{1, \dots, T\} : \forall r \in I,\ d(\pt_H(x_r), p_\gamma) < \frac{3}{2}\varepsilon\Bigr\},
+    \end{equation}
+    where $\tau = (x_1, \dots, x_P)$. Adjoin an independent set
+    $W = \{w_{\tau, I, \gamma} : (\tau, I, \gamma) \in \mathcal{I}\}$ of fresh vertices, set
+    $\pt(w_{\tau, I, \gamma}) = -p_\gamma \in \Sigma^D$, and join each $w_{\tau, I, \gamma}$ to the
+    $M$ vertices $\{v(\tau, r) : r \in I\}$.
+\end{enumerate}
+Properly $M$-coloring each $H(\sigma)$ in $\{1, \dots, M\}$ and giving color $M + 1$ to the
+independent set $W$ yields \ref{it:P0}. Every copy edge has drift $< \varepsilon < \delta$ by
+\ref{it:P1} for $H$, and every cap edge $w_{\tau, I, \gamma} v(\tau, r)$ ($r \in I$) satisfies
+$d(-p_\gamma, -\pt_H(x_r)) = d(\pt_H(x_r), p_\gamma) < \frac{3}{2}\varepsilon \le
+\frac{3}{40}\delta < \delta$ by \eqref{eq:eps} and \eqref{eq:capset}, proving \ref{it:P1}.
+
+\subsection*{Verification of \ref{it:P2}}
+Let $Y \subseteq \Sigma^D$ be compact and symmetric with
+$\scat(Y) \ge d_{M+1} + 1 = M d_M + \binom{M}{2} + 1$, and suppose $\phi : V_Y \to \{1, \dots, M\}$
+is a proper $M$-coloring of $G[V_Y]$. We claim that every $\sigma \in \mathcal{T}$ admits a rainbow
+$\varepsilon$-ball centered at some $y_\sigma \in Y$: for each $\alpha \in \{1, \dots, M\}$, some
+$x \in V_H$ obeys $\iota_\sigma(x) \in V_Y$, $d(\pt_H(x), y_\sigma) < \varepsilon$, and
+$\phi(\iota_\sigma(x)) = \alpha$. Indeed, putting
+$U_\alpha = \bigcup \{z \in \R^{D+1} : d(\pt_H(x), z) < \varepsilon\}$ over all $x \in V_H$ with
+$\iota_\sigma(x) \in V_Y$ and $\phi(\iota_\sigma(x)) = \alpha$, each $F_\alpha = Y \setminus U_\alpha$
+is compact; if no such $y_\sigma$ existed, then $Y = \bigcup_{\alpha=1}^M F_\alpha$, so
+Lemma~\ref{lem:subadd} (with $m = M$, $s = d_M$) supplies $\alpha_0 \in \{1, \dots, M\}$ such that
+$A_0 = F_{\alpha_0} \cap (-F_{\alpha_0}) \subseteq Y$ satisfies $\scat(A_0) \ge d_M + 1$. Every
+$x \in V_{A_0}^H = \{x \in V_H : \exists a \in A_0,\ d(\pt_H(x), a) < \varepsilon\}$ satisfies
+$\iota_\sigma(x) \in V_Y$ (since $\varepsilon < \delta$ and $A_0 \subseteq Y$) and
+$\phi(\iota_\sigma(x)) \ne \alpha_0$ (since $A_0 \cap U_{\alpha_0} = \emptyset$), giving a proper
+$(M - 1)$-coloring of $H[V_{A_0}^H]$ and contradicting \ref{it:P2} for $H$.
+
+For each $\sigma \in \mathcal{T}$, pick such a $y_\sigma \in Y$ and $\gamma_\sigma \in \{1, \dots, T\}$
+with $d(y_\sigma, p_{\gamma_\sigma}) \le \varepsilon / 2$. Build $\tau^* = (x_1^*, \dots, x_P^*) \in
+V_H^P$ recursively for $r = 1, \dots, P$: with $\sigma_r = (x_1^*, \dots, x_{r-1}^*)$ and
+$\gamma_r = \gamma_{\sigma_r}$, set
+\begin{equation}\label{eq:kr}
+  k_r = \min\bigl(M,\, 1 + |\{q \in \{1, \dots, r - 1\} : \gamma_q = \gamma_r\}|\bigr)
+  \in \{1, \dots, M\},
+\end{equation}
+and pick $x_r^* \in V_H$ obeying $\iota_{\sigma_r}(x_r^*) \in V_Y$,
+$d(\pt_H(x_r^*), y_{\sigma_r}) < \varepsilon$, and $\phi(\iota_{\sigma_r}(x_r^*)) = k_r$; this
+gives $d(\pt_H(x_r^*), p_{\gamma_r}) < \varepsilon + \varepsilon / 2 = \frac{3}{2}\varepsilon$.
+Since $P = (M - 1) T + 1$, some index $\gamma_0 \in \{1, \dots, T\}$ occurs at least $M$ times
+among $\gamma_1, \dots, \gamma_P$. Let $1 \le r_1 < \dots < r_M \le P$ be the $M$ least indices
+with $\gamma_r = \gamma_0$, and put $I^* = \{r_1, \dots, r_M\}$. Then
+$(\tau^*, I^*, \gamma_0) \in \mathcal{I}$ by \eqref{eq:capset}, and the cap vertex
+$w^* = w_{\tau^*, I^*, \gamma_0}$ satisfies
+$d(\pt(w^*), -y_{\sigma_{r_1}}) = d(y_{\sigma_{r_1}}, p_{\gamma_0}) \le \varepsilon / 2 < \delta$
+with $-y_{\sigma_{r_1}} \in Y$, placing $w^* \in V_Y$. By \eqref{eq:kr}, its neighbor
+$v(\tau^*, r_\ell) \in V_Y$ has color $\phi(v(\tau^*, r_\ell)) = \ell$ for every
+$1 \le \ell \le M$, preventing any valid color in $\{1, \dots, M\}$ at $w^*$.
+
+\subsection*{Verification of \ref{it:P3}}
+Let $X = \bigcup_{i=1}^m V(P_i) \subseteq V(G)$ ($0 \le m \le R$) with simple paths
+$P_i = (z_{i, 0}, \dots, z_{i, L_i})$, and let $A \subseteq X$ have $|A| \le R$. For
+$\sigma = (x_1, \dots, x_s) \in V_H^s$ ($0 \le s \le P - 1$) and $x \in V_H$, write
+$(\sigma, x) = (x_1, \dots, x_s, x)$, define the descendant cone
+\begin{equation}\label{eq:cone}
+  \cone(\sigma, x) = \Bigl(\bigsqcup_{t=s+1}^{P-1}
+    \bigsqcup_{\substack{\sigma' \in V_H^t \\ \sigma'_{\le s+1} = (\sigma, x)}} V(H(\sigma'))\Bigr)
+    \sqcup \bigl\{w_{\tau, I, \gamma} \in W : \tau_{\le s+1} = (\sigma, x)\bigr\},
+\end{equation}
+set $B_\sigma = \{\iota_{\sigma_{< r}}(x_r) : 1 \le r \le s\}$ ($|B_\sigma| = s \le P - 1$),
+$X_\sigma = \{x \in V_H : \iota_\sigma(x) \in X\}$, and let
+$U_\sigma = \{x \in X_\sigma : X \cap \cone(\sigma, x) \ne \emptyset\}$ be the active portal set.
+Three properties follow directly from \eqref{eq:cone}:
+\begin{itemize}[leftmargin=1.8em]
+  \item \emph{Cone boundary.} For fixed $\sigma \in V_H^s$, the cones
+    $\{\cone(\sigma, x) : x \in V_H\}$ are pairwise disjoint, and any edge $y z \in E(G)$ with
+    $z \in \cone(\sigma, x)$ and $y \notin \cone(\sigma, x)$ has $z = w_{\tau, I, \gamma} \in W$
+    with $\tau_{\le s+1} = (\sigma, x)$ and $y = \iota_{\tau_{< r}}(y_r)$ for some $r \in I$ with
+    $r \le s + 1$, forcing $y \in B_\sigma \cup \{\iota_\sigma(x)\}$.
+  \item \emph{Cap capture.} If $x \in X_\sigma$ and $w_{\tau, I, \gamma} \in X \cap W$ are
+    adjacent in $G$, then $s + 1 \in I$ and $\tau_{\le s+1} = (\sigma, x)$, so
+    $w_{\tau, I, \gamma} \in X \cap \cone(\sigma, x)$ and hence $x \in U_\sigma$.
+  \item \emph{Portal and sub-path bounds.} We inject $U_\sigma$ into
+    $\{1, \dots, m\} \times (\{0, 1\} \sqcup (\{0, 1\} \times B_\sigma))$, proving
+    $|U_\sigma| \le 2 m (s + 1) \le 2 P R$: for $x \in U_\sigma$, fix $i$ with
+    $V(P_i) \cap \cone(\sigma, x) \ne \emptyset$ and least $a$ with
+    $z_{i, a} \in \cone(\sigma, x)$; map $x$ to $(i, 0)$ if $a = 0$, to $(i, (0, z_{i, a-1}))$ if
+    $a \ge 1$ and $z_{i, a-1} \in B_\sigma$, to $(i, 1)$ if $a \ge 1$, $z_{i, a-1} = \iota_\sigma(x)$,
+    and $z_{i, b} \in \cone(\sigma, x)$ for all $b \ge a$, and otherwise to $(i, (1, z_{i, b}))$ at
+    the least $b > a$ with $z_{i, b} \notin \cone(\sigma, x)$ (here $z_{i, b} \ne \iota_\sigma(x) =
+    z_{i, a-1}$ because $P_i$ is simple, so $z_{i, b} \in B_\sigma$). Injectivity holds because the
+    cones are disjoint and $P_i$ visits each vertex of $B_\sigma$ at most once. Moreover, for each
+    $i$, $\{q : z_{i, q} \in V(H(\sigma))\}$ splits into $m_i$ maximal contiguous blocks inducing
+    simple paths in $H$; the final vertices of the first $m_i - 1$ blocks precede vertices of
+    $X \cap W$ along $P_i$, hence yield distinct portals in $U_\sigma$ by cap capture, giving
+    $m_i \le |U_\sigma| + 1 \le 2 P R + 1$. Summing over $1 \le i \le m \le R$ makes $X_\sigma$ an
+    $R_*$-path union in $H$.
+\end{itemize}
+
+For each $\sigma \in \mathcal{T}$, set
+$A_\sigma = \{x \in V_H : \iota_\sigma(x) \in A\} \cup U_\sigma \subseteq X_\sigma$, so
+$|A_\sigma| \le |A| + |U_\sigma| \le (2 P + 1) R \le R_*$. Apply \ref{it:P3} for $(H, \pt_H)$ to
+choose $F_\sigma \subseteq X_\sigma$ containing $A_\sigma$ that obeys \ref{it:P3a} at scale
+$\varepsilon$ and \ref{it:P3b} on $(X_\sigma, F_\sigma)$, and put
+\begin{equation}\label{eq:Fdef}
+  F = (A \cap W) \sqcup \bigsqcup_{\sigma \in \mathcal{T}} \iota_\sigma(F_\sigma).
+\end{equation}
+Plainly $A \subseteq F \subseteq X$ and $F \cap W = A \cap W$, so $|F \cap W| \le |A| \le R$.
+
+For \ref{it:P3a}, we show by induction on $k \ge 0$ that every simple path
+$Q = (u_0, \dots, u_\ell)$ in $G[F]$ meeting $W$ in $k$ vertices obeys
+\begin{equation}\label{eq:kdrift}
+  d\bigl(\pt(u_\ell), (-1)^\ell \pt(u_0)\bigr) < (4 k + 1)\varepsilon.
+\end{equation}
+If $k = 0$, $Q$ lies in a single $\iota_\sigma(F_\sigma)$ and has drift $< \varepsilon$ by
+\ref{it:P3a} for $H$. For $k + 1$, let $u_j$ be the first vertex of $Q$ in $W$; the prefix before
+$u_j$ avoids $W$, the suffix after $u_j$ meets $W$ in $k$ vertices, and every cap edge has drift
+$< \frac{3}{2}\varepsilon$, so Lemma~\ref{lem:drift}\ref{it:dr-1} gives drift $0$ (if $j = \ell = 0$),
+$< \frac{3}{2}\varepsilon + (4 k + 1)\varepsilon$ (if $j = 0 < \ell$),
+$< \varepsilon + \frac{3}{2}\varepsilon$ (if $0 < j = \ell$), and
+$< \varepsilon + \frac{3}{2}\varepsilon + \frac{3}{2}\varepsilon + (4 k + 1)\varepsilon =
+(4 k + 5)\varepsilon$ (if $0 < j < \ell$), proving \eqref{eq:kdrift}. Since $Q$ is simple,
+$k \le |F \cap W| \le R$, and \eqref{eq:eps} gives
+\begin{equation}\label{eq:totdrift}
+  d\bigl(\pt(u_\ell), (-1)^\ell \pt(u_0)\bigr) < (4 R + 1)\varepsilon
+  = \frac{4 R + 1}{10 (R + 1)}\delta < \frac{\delta}{2} < \delta.
+\end{equation}
+
+For \ref{it:P3b}, let $c_F : F \to \{1, 2\}$ be any proper $2$-coloring of $G[F]$. On each
+$\sigma \in \mathcal{T}$, use \ref{it:P3b} for $H$ to extend $c_F \circ \iota_\sigma|_{F_\sigma}$ to
+a proper $3$-coloring $c_\sigma : X_\sigma \to \{1, 2, 3\}$ of $H[X_\sigma]$. Define
+$c_X : X \to \{1, 2, 3\}$ by $c_X(\iota_\sigma(x)) = c_\sigma(x)$ for $x \in X_\sigma$,
+$c_X(w) = c_F(w)$ for $w \in A \cap W$, and $c_X(w) = 3$ for $w \in (X \cap W) \setminus A$. Then
+$c_X|_F = c_F$ by \eqref{eq:Fdef}. Every copy edge in $G[X]$ is properly colored by $c_\sigma$, $W$
+is independent, and for any cap edge joining $u \in X \cap W$ to $v = \iota_\sigma(x)$
+($x \in X_\sigma$), cap capture gives $x \in U_\sigma \subseteq A_\sigma \subseteq F_\sigma$, so
+$v \in F$ and $c_X(v) = c_F(v) \in \{1, 2\}$; thus $c_X(u) = c_F(u) \ne c_X(v)$ if
+$u \in A \cap W \subseteq F$, and $c_X(u) = 3 \ne c_X(v)$ if $u \in (X \cap W) \setminus A$. This
+completes the induction.
+\end{proof}
+
+Table~\ref{tab:params} lists exact top-level parameters of $G_M(d_M, (g + 1)^{-1}, t)$ at $M = 3$
+($D = 1$, $T = 8 K$) and at the minimal counterexample level $M = 4$ ($D = 6$, $\chi = 4$,
+$\pchi_t = \cchi_{\mathrm{odd}} = 3$, $T = (2 K + 1)^7 - (2 K - 1)^7$), where
+$K = 2 / \varepsilon = 20(g + 1)(t + 1)$, $P = (M - 2) T + 1$, $R_* = t(2 P t + 1)$, and the
+guaranteed odd girth is at least $2 g + 3 > 2(g + 1)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact top-level parameters of $G_M(d_M, (g + 1)^{-1}, t)$ at $M = 3$ and at the first
+disproof level $M = 4$ ($\chi = 4$, $\pchi_t = \cchi_{\mathrm{odd}} = 3$).}\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}ccrrrrc@{}}
+\toprule
+$(M, D)$ & $(t, g)$ & $K$ & $T = |\mathcal{N}_D(\varepsilon / 2)|$ & $P = (M - 2)T + 1$ & $R_* = t(2 P t + 1)$ & Odd girth \\
+\midrule
+$(3, 1)$ & $(1, 3)$ & $160$ & $1280$               & $1281$               & $2563$                & $\ge 9$  \\
+$(3, 1)$ & $(1, 5)$ & $240$ & $1920$               & $1921$               & $3843$                & $\ge 13$ \\
+$(3, 1)$ & $(2, 3)$ & $240$ & $1920$               & $1921$               & $15370$               & $\ge 9$  \\
+$(4, 6)$ & $(1, 3)$ & $160$ & $15033119543500802$  & $30066239087001605$  & $60132478174003211$   & $\ge 9$  \\
+$(4, 6)$ & $(1, 5)$ & $240$ & $171231982396876802$ & $342463964793753605$ & $684927929587507211$  & $\ge 13$ \\
+$(4, 6)$ & $(2, 3)$ & $240$ & $171231982396876802$ & $342463964793753605$ & $2739711718350028842$ & $\ge 9$  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Proofs of Theorem~\ref{thm:main} and Corollaries~\ref{cor:erdos640}--\ref{cor:gyarfas}}\label{sec:mainproof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Given $N \ge 3$, $t \ge 1$, and $g \ge 3$, put $D = d_N \ge d_3 = 1$ and
+$\delta = (g + 1)^{-1} \in (0, 1/4]$, and set $(G_0, \pt) = G_N(D, \delta, t)$ by
+Theorem~\ref{thm:tower}. Since $\chi(G_0) = N$, some connected component $C$ of $G_0$ yields a
+finite connected induced subgraph $G = G_0[C]$ that is properly $N$-colorable and not properly
+$(N - 1)$-colorable, so $\chi(G) = N$, proving \ref{it:main-1}. Every closed walk of odd length
+$\ell$ in $G$ satisfies $\ell > 2 / \delta = 2(g + 1) > g$ by Theorem~\ref{thm:tower}\ref{it:P1}
+and Lemma~\ref{lem:drift}\ref{it:dr-2}; as $g \ge 3$ and $\chi(G) \ge 3$, $G$ is triangle-free with
+$\omega(G) = 2$, proving \ref{it:main-2}. For any $t$-path union $X \subseteq V(G)$, applying
+Theorem~\ref{thm:tower}\ref{it:P3} in $G_0$ with $A = \emptyset$ ($|A| = 0 \le t$) produces
+$F \subseteq X$ that is properly $2$-colorable by Lemma~\ref{lem:drift}\ref{it:dr-3} and whose
+$2$-coloring extends to a proper $3$-coloring of $G[X]$, proving \ref{it:main-3} and
+$\pchi_t(G) \le 3$. Taking $m = 1$ gives $\pchi(G) \le 3$ and hence $\cchi(G) \le 3$ by
+\eqref{eq:chain}, while $\chi(G) \ge 3$ implies that $G$ contains an odd simple cycle $C_0$, which
+obeys $\chi(G[V(C_0)]) \ge 3$ by odd parity, yielding \eqref{eq:all-three} and \ref{it:main-4}.
+Relabeling $V(G)$ by $\{0, \dots, |V(G)| - 1\}$ places $G$ on a standard finite vertex set.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:erdos640}]
+For \ref{it:cor640-1}, given $k \ge 4$ and any $N \in \N$, Theorem~\ref{thm:main} at
+$(\max(3, N), 1, 3)$ gives a finite simple graph $G$ with $\chi(G) \ge N$ and
+$\cchi_{\mathrm{odd}}(G) = 3 < k$; setting $k = 4$ refutes Erd\H{o}s Problem 640. For
+\ref{it:cor640-2}, $k \ge 4$ fails by \ref{it:cor640-1}; at $k = 3$ and $N = 3$, any finite graph
+with $\chi(G) \ge 3$ contains an odd simple cycle $C$, which satisfies $\chi(G[V(C)]) \ge 3$; and
+$K_2$ has $\chi(K_2) = 2$ and no simple cycle, so $N = 3$ is minimal.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:gyarfas}]
+Fix $g \ge 3$. Applying Theorem~\ref{thm:main} at $(\max(3, N + 1), 1, g)$ gives a connected graph
+of odd girth $> g$ with $\pchi(G) = 3$ and $\chi(G) > N$, proving \ref{it:corg-1}; applying it at
+$(\max(3, \lceil 3 c \rceil + 1), 1, g)$ gives $\chi(G) \ge \lceil 3 c \rceil + 1 > 3 c$, proving
+\ref{it:corg-2}.
+\end{proof}
+
+\section{Pointwise Reduction, Logarithmic Bound, and Positive Regimes}\label{sec:pos}
+
+\begin{proof}[Proof of Proposition~\ref{prop:pos}]
+\emph{Part~\ref{it:pos-1}.} Let $k, m \ge 3$ and $\chi(G) \ge 2 m + 1$, and assume every induced
+subgraph $J$ with $\chi(J) \ge m$ obeys $\pchi(J) \ge k$. Choose a connected component $H$ of $G$
+not properly $(2 m)$-colorable, fix $v_0 \in V(H)$, and partition $V(H) = \bigsqcup_{d \ge 0} L_d$
+by $L_d = \{u \in V(H) : \dist_H(v_0, u) = d\}$. No edge connects $L_d$ to $L_{d'}$ for
+$|d - d'| \ge 2$, so some layer $L_d$ is not properly $m$-colorable (else coloring even and odd
+layers with two disjoint palettes of size $m$ properly $(2 m)$-colors $H$); as $|L_0| = 1$,
+$d \ge 1$. Pick an independent set $I \subseteq L_d$ of maximum size in $H[L_d]$ and put
+$S = L_d \setminus I$. Then $\chi(G[S]) \ge m$ (else one extra color on $I$ properly $m$-colors
+$H[L_d]$), so $G[S]$ has a simple path $P = (u_0, \dots, u_\ell)$ with $\chi(G[V(P)]) \ge k$
+(hence $\ell \ge 2$). Set $Q = P$ if $\ell$ is odd; if $\ell$ is even, maximality of $I$ provides
+$y \in I$ adjacent to $u_\ell \in S$ ($y \notin V(P) \subseteq S$), and
+$Q = (u_0, \dots, u_\ell, y)$ is a simple path of odd length $\ell + 1 \ge 3$ in $H[L_d]$ with
+$V(P) \subseteq V(Q)$. Taking shortest paths $g_u, g_w$ in $H$ from $v_0$ to the endpoints $u, w$
+of $Q$ and letting $r^* \in \{0, \dots, d - 1\}$ be largest with $g_u(r^*) = g_w(r^*)$, joining
+$g_u|_{[r^*, d]}$, $Q$, and the reversal of $g_w|_{[r^*, d]}$ yields an odd simple cycle $C$ of
+length $|E(Q)| + 2(d - r^*) \ge 5$ in $G$ with $\chi(G[V(C)]) \ge \chi(G[V(P)]) \ge k$.
+
+\emph{Part~\ref{it:pos-2}.} Observe first an exit-bridge fact: if a walk in $G$ from $u \in A$ to
+$v \in B$ stays in $A \sqcup B$, its last visit to $A$ yields an edge $a w \in E(G)$ with $a \in A$
+and $w$ connected to $v$ in $G[B]$. We prove $\chi(G[S]) \le r(\lfloor \log_2 s \rfloor + 1)$ for
+every $s$-element set $S \subseteq V(G)$ by strong induction on $s \ge 1$. On each connected
+component $U$ of $G[S]$ ($1 \le |U| \le s$), strong induction on $|W|$ for connected
+$W \subseteq U$ with $|W| > \lfloor |U| / 2 \rfloor$ and root $u \in W$ yields a simple path $P$ in
+$G[W]$ from $u$ such that every component of $G[W \setminus V(P)]$ has size at most
+$\lfloor |U| / 2 \rfloor$: either $P = (u)$ works, or $G[W \setminus \{u\}]$ has a unique component
+$C_0$ of size $> \lfloor |U| / 2 \rfloor$, the exit-bridge fact gives $w \in C_0$ adjacent to $u$,
+and prepending $u$ to the path on $(C_0, w)$ suffices. Applying this to $W = U$, properly
+$r$-color $G[V(P)]$ using $\pchi(G) \le r$; when $s \ge 2$, each component $B$ of
+$G[U \setminus V(P)]$ obeys $1 \le |B| \le \lfloor s / 2 \rfloor < s$, so the induction hypothesis
+colors all such components in a single disjoint palette of size
+$r(\lfloor \log_2 \lfloor s / 2 \rfloor \rfloor + 1)$, totaling $r(\lfloor \log_2 s \rfloor + 1)$
+colors and proving \eqref{eq:log-path}. For \eqref{eq:log-odd}, put
+$m = (k - 1)(\lfloor \log_2 n \rfloor + 1) + 1 \ge 3$: every $S \subseteq V(G)$ with
+$\chi(G[S]) \ge m$ obeys $\pchi(G[S]) \ge k$ by \eqref{eq:log-path} (at $r = k - 1$), so
+part~\ref{it:pos-1} forces $\chi(G) \le 2 m$.
+
+\emph{Part~\ref{it:pos-3}.} Assume $n \ge 1$ (as $\chi(G) = 0$ when $n = 0$), and choose a
+partition $(P_1, \dots, P_q)$ of $V(G)$ into pairwise disjoint simple paths minimizing $q$ (cf.\
+\cite{GM60}). Their initial vertices are independent (an edge between two of them merges the two
+paths into one), so $q \le \alpha(G) \le a \le \lceil a / t \rceil t$; grouping the $q$ paths into
+at most $\lceil a / t \rceil$ unions of at most $t$ paths each and $r$-coloring each group gives
+$\chi(G) \le \lceil a / t \rceil r$.
+
+\emph{Part~\ref{it:pos-4}.} For $\ell \ge 2$, set $g_0 = 1$ and $g_{c+1} = (\ell - 2) g_c + 1$, so
+$g_c \le (\ell - 1)^c$. We show by induction on $c \ge 0$ that every $S \subseteq V(G)$ with
+$\omega(G[S]) \le c + 1$ in an induced-$P_\ell$-free graph $G$ is properly $g_c$-colorable (cf.\
+\cite{Gya87}). The case $c = 0$ is immediate. For $c + 1$, if $G[S]$ had a connected component
+$C_0$ not properly $g_{c+1}$-colorable, pick $v_0 \in C_0$ and a component $C_1$ of
+$G[C_0 \setminus \{v_0\}]$ not properly $((\ell - 2) g_c)$-colorable (meeting $N_G(v_0)$ by the
+exit-bridge fact). For $t = 0, \dots, \ell - 2$, maintain an induced path $(v_0, \dots, v_t)$ in
+$G[S]$ and a connected set $C_{t+1} \subseteq S \setminus \{v_0, \dots, v_t\}$ non-adjacent to
+$\{v_0, \dots, v_{t-1}\}$, meeting $N_G(v_t)$, with $G[C_{t+1}]$ not properly
+$((\ell - 2 - t) g_c)$-colorable: when $t < \ell - 2$, $N_t = N_G(v_t) \cap C_{t+1}$ obeys
+$\omega(G[N_t]) \le c + 1$ and is $g_c$-colorable by induction, so a component $C_{t+2}$ of
+$G[C_{t+1} \setminus N_t]$ is not properly $((\ell - 3 - t) g_c)$-colorable and meets $N_G(v_{t+1})$
+for some $v_{t+1} \in N_t$. At $t = \ell - 2$, any $u \in N_G(v_{\ell-2}) \cap C_{\ell-1}$ yields
+an induced $P_\ell$ $(v_0, \dots, v_{\ell-2}, u)$, a contradiction. Setting $c = w - 1$ gives
+$\chi(G) \le g_{w-1} \le (\ell - 1)^{w-1}$ (with $g_1 = \ell - 1$ forcing an induced $P_N$ whenever
+$\omega(G) = 2$ and $\chi(G) = N$). Lastly, for $k \ge 3$, $w = 2\lfloor k / 2 \rfloor \ge 2$ gives
+$w + 1 \ge k$ odd, so any $K_{w+1}$ contains an odd simple cycle of length $w + 1$ inducing
+$K_{w+1}$; thus $\cchi_{\mathrm{odd}}(G) < k$ implies $\omega(G) \le w$ and
+$\chi(G) \le (\ell - 1)^{2\lfloor k / 2 \rfloor - 1}$.
+\end{proof}
+
+\section{Formal Verification in Lean}\label{sec:lean}
+
+Every definition, lemma, and theorem in Sections~\ref{sec:tucker}--\ref{sec:pos} is formalized in
+the self-contained Lean module \texttt{Erdos640.lean} over four standard Mathlib modules (simple
+graph vertex coloring, graph distance, integer base-$2$ logarithms, and point-to-set infimum
+distances in pseudo-metric spaces), with zero unproved assertions, zero custom axioms, and zero
+reflection tactics; every exported theorem depends solely on propositional extensionality,
+classical choice, and quotient soundness. The predicate \texttt{HasHighChromaticOddCycle} and the
+negated statement in \texttt{not\ub erdos\ub 640} match verbatim the finite-graph formulation of
+Erd\H{o}s Problem 640 \cite{Blo26,Erd97}. Table~\ref{tab:lean} indexes all twenty-four public
+declarations (seven definitions and seventeen theorems) in strictly ascending line order.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete index of public definitions and formally verified theorems in
+\texttt{Erdos640.lean}, in ascending source order.}\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Lean declaration (\texttt{Erdos640.*}) & Paper reference \\
+\midrule
+\leandecl{HasHighChromaticOddCycle}{42} & Eq.~\eqref{eq:cchi-odd}, Cor.~\ref{cor:erdos640} \\
+\leandecl{IsPathUnion}{47} & Eq.~\eqref{eq:pchi-t}, Sec.~\ref{sec:tower} \\
+\leandecl{HasBoundedMultiPathChromatic}{52} & Eq.~\eqref{eq:pchi-t}, Thm.~\ref{thm:main}\ref{it:main-3} \\
+\leandecl{HasBoundedPathChromatic}{56} & Eq.~\eqref{eq:pchi}, Cor.~\ref{cor:gyarfas} \\
+\leandecl{HasOddGirthGt}{60} & Thm.~\ref{thm:main}\ref{it:main-2} \\
+\leandecl{IsInducedPathFree}{64} & Prop.~\ref{prop:pos}\ref{it:pos-4} \\
+\leandecl{categoryDim}{70} & Eq.~\eqref{eq:dM-rec}, Table~\ref{tab:dM} \\
+\leandecl{cubical\ub tucker\ub fan}{1905} & Thm.~\ref{thm:tucker}\ref{it:tf-1}, Sec.~\ref{sec:tucker} \\
+\leandecl{linf\ub sphere\ub symm\ub category}{2167} & Thm.~\ref{thm:tucker}\ref{it:tf-2}, Sec.~\ref{sec:scat} \\
+\leandecl{categoryDim\ub closed\ub form}{2559} & Thm.~\ref{thm:tucker}\ref{it:tf-3}, Eq.~\eqref{eq:dM-closed} \\
+\leandecl{erdos\ub 640\ub at\ub three}{4409} & Cor.~\ref{cor:erdos640}\ref{it:cor640-2} \\
+\leandecl{erdos\ub 640\ub three\ub threshold\ub sharp}{4421} & Cor.~\ref{cor:erdos640}\ref{it:cor640-2} \\
+\leandecl{exists\ub connected\ub high\ub chromatic\ub oddGirth\ub multiPath\ub three\ub colorable}{4486} & Thm.~\ref{thm:main}, Secs.~\ref{sec:tower}--\ref{sec:mainproof} \\
+\leandecl{not\ub gyarfas\ub path\ub colour\ub conjecture}{4615} & Cor.~\ref{cor:gyarfas}\ref{it:corg-1} \\
+\leandecl{cameron\ub clow\ub unbounded\ub ratio}{4633} & Cor.~\ref{cor:gyarfas}\ref{it:corg-2} \\
+\leandecl{erdos\ub 640\ub false\ub of\ub four\ub le}{4650} & Cor.~\ref{cor:erdos640}\ref{it:cor640-1} \\
+\leandecl{not\ub erdos\ub 640}{4667} & Cor.~\ref{cor:erdos640}\ref{it:cor640-1} \\
+\leandecl{erdos\ub 640\ub iff\ub eq\ub three}{4675} & Cor.~\ref{cor:erdos640}\ref{it:cor640-2} \\
+\leandecl{highChromaticOddCycle\ub of\ub hereditary\ub path\ub threshold}{4736} & Prop.~\ref{prop:pos}\ref{it:pos-1} \\
+\leandecl{chromaticNumber\ub le\ub mul\ub log\ub of\ub boundedPathChromatic}{5150} & Prop.~\ref{prop:pos}\ref{it:pos-2}, Eq.~\eqref{eq:log-path} \\
+\leandecl{chromaticNumber\ub le\ub of\ub not\ub hasHighChromaticOddCycle}{5440} & Prop.~\ref{prop:pos}\ref{it:pos-2}, Eq.~\eqref{eq:log-odd} \\
+\leandecl{chromaticNumber\ub le\ub of\ub indep\ub and\ub multiPathChromatic}{5516} & Prop.~\ref{prop:pos}\ref{it:pos-3} \\
+\leandecl{chromaticNumber\ub le\ub of\ub inducedPathFree}{5733} & Prop.~\ref{prop:pos}\ref{it:pos-4} \\
+\leandecl{chromaticNumber\ub le\ub of\ub inducedPathFree\ub and\ub not\ub oddCycle}{6111} & Prop.~\ref{prop:pos}\ref{it:pos-4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Blo26}
+T.~F. Bloom, \emph{Erd\H{o}s Problem 640}, Erd\H{o}s Problems database, last edited January 22,
+2026, \url{https://www.erdosproblems.com/640}.
+
+\bibitem{Bor33}
+K.~Borsuk, \emph{Drei S\"atze \"uber die $n$-dimensionale euklidische Sph\"are}, Fund.\ Math.\
+\textbf{20} (1933), 177--190, \url{https://doi.org/10.4064/fm-20-1-177-190}.
+
+\bibitem{Bur65}
+J.~P. Burling, \emph{On Coloring Problems of Families of Prototypes}, Ph.D.\ thesis, University of
+Colorado, Boulder, 1965.
+
+\bibitem{CC25}
+B.~Cameron and A.~Clow, \emph{On Gy\'arf\'as' Path-Colour Problem}, preprint (2025),
+arXiv:2506.19100, 30~pp., \url{https://doi.org/10.48550/arXiv.2506.19100}.
+
+\bibitem{Che26a}
+S.~Chen, \emph{Odd-Cycle Span Defect: A Polynomial Lower Bound and a Square-Root Upper Bound},
+preprint (2026), arXiv:2608.00691, 16~pp., \url{https://doi.org/10.48550/arXiv.2608.00691}.
+
+\bibitem{Che26b}
+S.~Chen, \emph{Hypergraph Universality and Erd\H{o}s--P\'osa Failure for Chromatically Rich Odd
+Cycles}, preprint (2026), arXiv:2609.26158, \url{https://doi.org/10.48550/arXiv.2609.26158}.
+
+\bibitem{Erd97}
+P.~Erd\H{o}s, \emph{Some recent problems and results in graph theory}, Discrete Math.\ \textbf{164}
+(1997), no.~1--3, 81--85, \url{https://doi.org/10.1016/S0012-365X(96)00044-1}.
+
+\bibitem{Fan52}
+K.~Fan, \emph{A generalization of Tucker's combinatorial lemma with topological applications},
+Ann.\ of Math.\ (2) \textbf{56} (1952), no.~3, 431--437, \url{https://doi.org/10.2307/1969651}.
+
+\bibitem{GM60}
+T.~Gallai and A.~N. Milgram, \emph{Verallgemeinerung eines graphentheoretischen Satzes von
+R\'edei}, Acta Sci.\ Math.\ (Szeged) \textbf{21} (1960), 181--186.
+
+\bibitem{Gya87}
+A.~Gy\'arf\'as, \emph{Problems from the world surrounding perfect graphs}, Zastos.\ Mat.\
+\textbf{19} (1987), no.~3--4, 413--441, \url{https://doi.org/10.4064/am-19-3-4-413-441}.
+
+\bibitem{Gya97}
+A.~Gy\'arf\'as, \emph{Fruit Salad}, Electron.\ J.\ Combin.\ \textbf{4} (1997), no.~1, Research
+Paper R8, 8~pp., \url{https://doi.org/10.37236/1293}.
+
+\bibitem{Gya23}
+A.~Gy\'arf\'as, \emph{Problems close to my heart}, European J.\ Combin.\ \textbf{111} (2023), Paper
+No.~103695, \url{https://doi.org/10.1016/j.ejc.2023.103695}.
+
+\bibitem{Lov78}
+L.~Lov\'asz, \emph{Kneser's conjecture, chromatic number, and homotopy}, J.\ Combin.\ Theory
+Ser.~A \textbf{25} (1978), no.~3, 319--324,
+\url{https://doi.org/10.1016/0097-3165(78)90022-5}.
+
+\bibitem{PT23}
+P.~Pournajafi and N.~Trotignon, \emph{Burling graphs revisited, part I: New characterizations},
+European J.\ Combin.\ \textbf{110} (2023), Paper No.~103686,
+\url{https://doi.org/10.1016/j.ejc.2023.103686}.
+
+\bibitem{RS02}
+B.~Randerath and I.~Schiermeyer, \emph{Chromatic number of graphs each path of which is
+$3$-colourable}, Results Math.\ \textbf{41} (2002), no.~1--2, 150--155,
+\url{https://doi.org/10.1007/BF03322762}.
+
+\bibitem{SS20}
+A.~Scott and P.~Seymour, \emph{A survey of $\chi$-boundedness}, J.\ Graph Theory \textbf{95}
+(2020), no.~3, 473--504, \url{https://doi.org/10.1002/jgt.22601}.
+
+\bibitem{Sey16}
+P.~Seymour, \emph{Tree-chromatic number}, J.\ Combin.\ Theory Ser.~B \textbf{116} (2016),
+229--237, \url{https://doi.org/10.1016/j.jctb.2015.08.002}.
+
+\bibitem{Tuc46}
+A.~W. Tucker, \emph{Some topological properties of disk and sphere}, in Proc.\ First Canadian
+Math.\ Congress (Montreal, 1945), University of Toronto Press, Toronto, 1946, pp.~285--309.
+
+\bibitem{Zyk49}
+A.~A. Zykov, \emph{On some properties of linear complexes}, Mat.\ Sb.\ (N.S.) \textbf{24(66)}
+(1949), no.~2, 163--188.
+
+\end{thebibliography}
+
+\end{document}

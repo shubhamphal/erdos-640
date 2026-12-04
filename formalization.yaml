@@ -1,0 +1,240 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Unconditional Disproof of Erdos Problem 640 and Gyarfas's Path-Colour Conjecture"
+  description: >-
+    Complete, self-contained Lean 4 negative resolution of Erdos Problem 640
+    (posed by Paul Erdos and Andras Hajnal in 1997, asking whether for every
+    k >= 3 there exists f(k) such that every finite graph of chromatic number
+    at least f(k) contains an odd cycle whose vertices induce a subgraph of
+    chromatic number at least k) and of Andras Gyarfas's 1997 Path-Colour
+    Conjecture (Conjecture 2; Gyarfas 2023, Question 1.6; Cameron and Clow
+    2025, Conjecture 1.1), together with an affirmative resolution of Cameron
+    and Clow's unbounded-ratio conjecture (2025, Conjecture 7.6) at fixed
+    r(G) = 3 and the companion AMS LaTeX paper in paper/erdos_640.tex. Using a
+    deterministic antipodal sphere-graded Zykov-Burling tower over the
+    l_infinity unit sphere Sigma^D driven by a self-contained finite cubical
+    Tucker-Fan parity evaluation of symmetric category, an asymmetric compact
+    cover subadditivity inequality with dimension recurrence d_2 = 0 and
+    d_{M+1} = M d_M + M(M-1)/2 (closed form 2 d_M = sum_{j=0}^{M-3} (M-1)!/j!),
+    and recursive low-drift bipartite-core extension, we construct for all
+    integers N >= 3, t >= 1, and g >= 3 a finite connected simple graph G of
+    chromatic number N and odd girth strictly greater than g in which every
+    union of at most t simple paths (and hence every simple cycle) induces a
+    3-colorable subgraph. Consequently Erdos Problem 640 fails for every k >= 4
+    and holds if and only if k = 3 (with sharp threshold N = 3). We also prove
+    a pointwise parity-lossless reduction from odd cycles to paths, the
+    finite-order bound chi(G) <= r(G) (floor(log_2 n) + 1) sharpening the
+    Randerath-Schiermeyer base 8/7 to 2, and positive chi-bounds for bounded
+    independence number and induced-P_l-free graphs.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C15", "05C38", "55M20"]
+
+sources:
+  - title: "High-Chromatic Graphs of Large Odd Girth with Three-Colorable Multi-Path Unions: A Disproof of Erdos Problem 640 and Gyarfas's Path-Colour Conjecture"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/erdos_640.tex"
+    relationship: "other"
+    note: "Original unconditional disproof of Erdos Problem 640 for every k >= 4 and of Gyarfas's 1997 Path-Colour Conjecture at arbitrary odd girth, affirmative resolution of Cameron-Clow Conjecture 7.6 at fixed r(G) = 3, self-contained finite cubical Tucker-Fan evaluation of symmetric category on Sigma^D and exact closed form of categoryDim, pointwise odd-cycle-to-path reduction, base-2 logarithmic finite-order bound, and bounded-independence and induced-P_l-free positive bounds; all seventeen main theorems are proved completely in Erdos640.lean."
+  - title: "Some recent problems and results in graph theory"
+    authors:
+      - "Paul Erdos"
+    type: "paper"
+    location: "https://doi.org/10.1016/S0012-365X(96)00044-1"
+    relationship: "background"
+    note: "Primary publication (Discrete Math. 164 (1997), no. 1-3, 81-85, p. 84) posing the problem of Paul Erdos and Andras Hajnal on whether large chromatic number forces an odd cycle spanning a subgraph of chromatic number at least k."
+  - title: "Erdos Problem 640"
+    authors:
+      - "Thomas F. Bloom"
+    type: "web"
+    location: "https://www.erdosproblems.com/640"
+    relationship: "background"
+    note: "Open-problem entry in the Erdos Problems database recording the Erdos-Hajnal question and the equivalence between the odd-cycle and path formulations noted by Raphael Steiner."
+  - title: "Fruit Salad"
+    authors:
+      - "Andras Gyarfas"
+    type: "paper"
+    location: "https://doi.org/10.37236/1293"
+    relationship: "background"
+    note: "Poses the Path-Colour Conjecture (Electron. J. Combin. 4 (1997), no. 1, Research Paper R8, Conjecture 2, p. 8), asking whether bounded path-induced chromatic number r(G) bounds chi(G), and establishes the clique-size bound on induced path subgraphs (Proposition 4, p. 7)."
+  - title: "On Gyarfas' Path-Colour Problem"
+    authors:
+      - "Ben Cameron"
+      - "Alexander Clow"
+    type: "preprint"
+    location: "https://doi.org/10.48550/arXiv.2506.19100"
+    relationship: "background"
+    note: "Restates Gyarfas's Path-Colour Conjecture as open (Conjecture 1.1, p. 2) and poses Conjecture 7.6 (p. 29) that chi(G)/r(G) can be arbitrarily large, proved here in strong fixed-r(G) = 3 and arbitrary-odd-girth form."
+  - title: "A generalization of Tucker's combinatorial lemma with topological applications"
+    authors:
+      - "Ky Fan"
+    type: "paper"
+    location: "https://doi.org/10.2307/1969651"
+    relationship: "background"
+    note: "Introduces the combinatorial antipodal labeling generalization of Tucker's lemma (Ann. of Math. (2) 56 (1952), no. 3, 431-437), formalized here via a self-contained finite cubical orthant-Kuhn involution proof in Erdos640.cubical_tucker_fan."
+
+toolchain:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  build_system: "lake"
+  dependencies:
+    - name: "mathlib"
+      version: "v4.35.0-rc2"
+
+declarations:
+  main:
+    - "Erdos640.cubical_tucker_fan"
+    - "Erdos640.linf_sphere_symm_category"
+    - "Erdos640.categoryDim_closed_form"
+    - "Erdos640.erdos_640_at_three"
+    - "Erdos640.erdos_640_three_threshold_sharp"
+    - "Erdos640.exists_connected_high_chromatic_oddGirth_multiPath_three_colorable"
+    - "Erdos640.not_gyarfas_path_colour_conjecture"
+    - "Erdos640.cameron_clow_unbounded_ratio"
+    - "Erdos640.erdos_640_false_of_four_le"
+    - "Erdos640.not_erdos_640"
+    - "Erdos640.erdos_640_iff_eq_three"
+    - "Erdos640.highChromaticOddCycle_of_hereditary_path_threshold"
+    - "Erdos640.chromaticNumber_le_mul_log_of_boundedPathChromatic"
+    - "Erdos640.chromaticNumber_le_of_not_hasHighChromaticOddCycle"
+    - "Erdos640.chromaticNumber_le_of_indep_and_multiPathChromatic"
+    - "Erdos640.chromaticNumber_le_of_inducedPathFree"
+    - "Erdos640.chromaticNumber_le_of_inducedPathFree_and_not_oddCycle"
+  definitions:
+    - "Erdos640.HasHighChromaticOddCycle"
+    - "Erdos640.IsPathUnion"
+    - "Erdos640.HasBoundedMultiPathChromatic"
+    - "Erdos640.HasBoundedPathChromatic"
+    - "Erdos640.HasOddGirthGt"
+    - "Erdos640.IsInducedPathFree"
+    - "Erdos640.categoryDim"
+
+status:
+  completeness: "complete"
+  scope: >-
+    Complete formalization in Erdos640.lean without sorry, custom axioms,
+    native_decide, or heartbeat overrides of all seventeen main theorems and
+    all seven public graph-theoretic and category-dimension definitions,
+    relying only on four standard Mathlib modules.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 180 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Erdos Problem 640 (Paul Erdos and Andras Hajnal, 1997; FormalConjectures/ErdosProblems/640.lean) and Andras Gyarfas's 1997 Path-Colour Conjecture; formalized completely from elementary cubical Tucker-Fan parity, point-set topology on l_infinity spheres, and finite simple graph coloring without sorry, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all seventeen exported theorems (zero sorry, zero native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), exact statement-parity audit against Erdos Problem 640 (FormalConjectures/ErdosProblems/640.lean), independent Python verification of the category-dimension closed form, parameter tables, cubical Tucker-Fan small-mesh instances, and logarithmic finite-order bounds, and programmatic alignment audit against paper/erdos_640.tex."
+
+alignment:
+  namespace: "Erdos640"
+  statements:
+    - source: "Theorem 1.4(1) and Section 2 (paper/erdos_640.tex); finite cubical Tucker-Fan parity theorem"
+      lean: "Erdos640.cubical_tucker_fan"
+      module: "Erdos640"
+      status: "proved"
+      note: "Self-contained orthant-Kuhn involution proof that every boundary-antipodal labeling of {-K, ..., K}^{n+1} into {+-1, ..., +-(n+1)} has a sign-compatible complementary pair."
+    - source: "Theorem 1.4(2) and Section 3 (paper/erdos_640.tex); symmetric category of the l_infinity sphere Sigma^D"
+      lean: "Erdos640.linf_sphere_symm_category"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves without homology that for every D >= 1, no D disjoint antipodal open pairs in R^{D+1} cover Sigma^D = {x in [-1, 1]^{D+1} : max_i |x_i| = 1}."
+    - source: "Theorem 1.4(3) (paper/erdos_640.tex); closed form of the category-dimension sequence d_M"
+      lean: "Erdos640.categoryDim_closed_form"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves 2 * categoryDim M = sum_{j=0}^{M-3} (M - 1)! / j! for every M >= 3, yielding d_3 = 1, d_4 = 6, d_5 = 30, d_6 = 160, d_7 = 975."
+    - source: "Corollary 1.2(2) (paper/erdos_640.tex); positive k = 3 case of Erdos Problem 640"
+      lean: "Erdos640.erdos_640_at_three"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves every finite simple graph with chromatic number at least 3 contains an odd cycle whose vertices induce a subgraph of chromatic number at least 3."
+    - source: "Corollary 1.2(2) (paper/erdos_640.tex); sharpness of the threshold N = 3 at k = 3"
+      lean: "Erdos640.erdos_640_three_threshold_sharp"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves K_2 on Fin 2 has chromatic number 2 and fails HasHighChromaticOddCycle for k = 3."
+    - source: "Theorem 1.1 and Sections 4-5 (paper/erdos_640.tex); connected large-odd-girth graphs with 3-colorable t-path unions"
+      lean: "Erdos640.exists_connected_high_chromatic_oddGirth_multiPath_three_colorable"
+      module: "Erdos640"
+      status: "proved"
+      note: "Constructs for all N >= 3, t >= 1, g >= 3 a finite connected graph G with chi(G) = N, odd girth > g, CliqueFree 3, all t-path unions and all cycles 3-colorable, and HasHighChromaticOddCycle G 3."
+    - source: "Corollary 1.3(1) (paper/erdos_640.tex); disproof of Gyarfas's Path-Colour Conjecture at arbitrary odd girth"
+      lean: "Erdos640.not_gyarfas_path_colour_conjecture"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves for every g >= 3 that no N bounds the chromatic number of finite connected graphs of odd girth > g whose simple paths all induce 3-colorable subgraphs."
+    - source: "Corollary 1.3(2) (paper/erdos_640.tex); affirmative resolution of Cameron-Clow Conjecture 7.6"
+      lean: "Erdos640.cameron_clow_unbounded_ratio"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves for every real c and every g >= 3 the existence of a finite connected graph of odd girth > g with HasBoundedPathChromatic G 3 and chi(G) > 3 * c."
+    - source: "Corollary 1.2(1) (paper/erdos_640.tex); failure of Erdos Problem 640 for every k >= 4"
+      lean: "Erdos640.erdos_640_false_of_four_le"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves for every k >= 4 that no chromatic threshold N forces an odd cycle whose vertices induce a subgraph of chromatic number at least k."
+    - source: "Corollary 1.2(1) (paper/erdos_640.tex); unconditional disproof of Erdos Problem 640"
+      lean: "Erdos640.not_erdos_640"
+      module: "Erdos640"
+      status: "proved"
+      note: "Refutes the exact universal statement of Erdos Problem 640 (Erdos640.erdos_640) by specializing the k >= 4 failure to k = 4."
+    - source: "Corollary 1.2(2) (paper/erdos_640.tex); exact k = 3 dichotomy for Erdos Problem 640"
+      lean: "Erdos640.erdos_640_iff_eq_three"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves that for every k >= 3, a chromatic threshold N forcing HasHighChromaticOddCycle G k exists if and only if k = 3."
+    - source: "Proposition 1.6(1) (paper/erdos_640.tex); pointwise parity-lossless reduction from odd cycles to paths"
+      lean: "Erdos640.highChromaticOddCycle_of_hereditary_path_threshold"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves that for k >= 3 and m >= 3, if chi(G) >= 2 m + 1 and every induced subgraph with chi >= m has a path of induced chi >= k, then HasHighChromaticOddCycle G k holds."
+    - source: "Proposition 1.6(2) (paper/erdos_640.tex); finite-order depth-first heavy-path upper bound"
+      lean: "Erdos640.chromaticNumber_le_mul_log_of_boundedPathChromatic"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves chi(G) <= r * (floor(log_2 n) + 1) for every n-vertex simple graph (n >= 1) with HasBoundedPathChromatic G r, sharpening the base from 8/7 to 2."
+    - source: "Proposition 1.6(2) (paper/erdos_640.tex); universal logarithmic upper bound without high-chromatic odd cycles"
+      lean: "Erdos640.chromaticNumber_le_of_not_hasHighChromaticOddCycle"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves chi(G) <= 2 * (k - 1) * (floor(log_2 n) + 1) + 2 for every n-vertex simple graph (n >= 1) and k >= 3 failing HasHighChromaticOddCycle G k."
+    - source: "Proposition 1.6(3) (paper/erdos_640.tex); bounded-independence positive regime via Gallai-Milgram path partition"
+      lean: "Erdos640.chromaticNumber_le_of_indep_and_multiPathChromatic"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves chi(G) <= ceil(a / t) * r for every finite graph with independence number at most a (a >= 1) and HasBoundedMultiPathChromatic G t r (t >= 1)."
+    - source: "Proposition 1.6(4) (paper/erdos_640.tex); Gyarfas chi-bound for induced-P_l-free graphs"
+      lean: "Erdos640.chromaticNumber_le_of_inducedPathFree"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves chi(G) <= (l - 1)^(w - 1) for every finite induced-P_l-free graph (l >= 2) with clique number at most w (w >= 1)."
+    - source: "Proposition 1.6(4) (paper/erdos_640.tex); affirmative Erdos Problem 640 bound on induced-P_l-free graphs"
+      lean: "Erdos640.chromaticNumber_le_of_inducedPathFree_and_not_oddCycle"
+      module: "Erdos640"
+      status: "proved"
+      note: "Proves chi(G) <= (l - 1)^(2 * floor(k / 2) - 1) for every finite induced-P_l-free graph (l >= 2) and k >= 3 failing HasHighChromaticOddCycle G k."

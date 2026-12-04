@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos640.cubical_tucker_fan",
+    "Erdos640.linf_sphere_symm_category",
+    "Erdos640.categoryDim_closed_form",
+    "Erdos640.erdos_640_at_three",
+    "Erdos640.erdos_640_three_threshold_sharp",
+    "Erdos640.exists_connected_high_chromatic_oddGirth_multiPath_three_colorable",
+    "Erdos640.not_gyarfas_path_colour_conjecture",
+    "Erdos640.cameron_clow_unbounded_ratio",
+    "Erdos640.erdos_640_false_of_four_le",
+    "Erdos640.not_erdos_640",
+    "Erdos640.erdos_640_iff_eq_three",
+    "Erdos640.highChromaticOddCycle_of_hereditary_path_threshold",
+    "Erdos640.chromaticNumber_le_mul_log_of_boundedPathChromatic",
+    "Erdos640.chromaticNumber_le_of_not_hasHighChromaticOddCycle",
+    "Erdos640.chromaticNumber_le_of_indep_and_multiPathChromatic",
+    "Erdos640.chromaticNumber_le_of_inducedPathFree",
+    "Erdos640.chromaticNumber_le_of_inducedPathFree_and_not_oddCycle"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
